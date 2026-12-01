@@ -108,6 +108,24 @@ export const products: CatalogProduct[] = [
     ]
   ),
 
+  product(
+    1003,
+    "بوكس قهوة التراويح",
+    "عروض رمضان",
+    22,
+    "بوكس قهوة التراويح. العرض لكمية محدودة بـ 22 ﷼ فقط، شامل القهوة. نوع القهوة: تركي مطحون ناعم من محمصة. تتوفر القهوة في علبة زجاجية أو ظرف أبيض. متوفر بـ 5 ألوان.",
+    "كمية محدودة",
+    [
+      "/products-optimized/coffee-box-1-all.webp",
+      "/products-optimized/coffee-box-2.webp",
+      "/products-optimized/coffee-box-3.webp",
+      "/products-optimized/coffee-box-4.webp",
+      "/products-optimized/coffee-box-5.webp",
+      "/products-optimized/coffee-box-6.webp",
+      "/products-optimized/coffee-box-7-hand.webp",
+    ]
+  ),
+
   // 1–6 | بكجات مواليد (بدون ترقيم في ملف الأوصاف الأصلي)
 
   

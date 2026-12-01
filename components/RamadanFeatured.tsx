@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,11 +7,10 @@ import { products } from "@/data/products";
 import { useCart } from "@/context/CartContext";
 import { Price } from "@/components/SarSymbol";
 
-// رقم منتج الدوائر ومنتج المربعات في data/products.ts
 const CIRCLE_ID = 1002;
 const SQUARE_ID = 1001;
+const COFFEE_ID = 1003;
 
-// مدة بقاء كل صورة قبل التحول إلى الأخرى (بالملي ثانية)
 const ROTATE_MS = 4500;
 
 export default function RamadanFeatured() {
@@ -18,18 +18,43 @@ export default function RamadanFeatured() {
 
   const circle = products.find((item) => item.id === CIRCLE_ID);
   const square = products.find((item) => item.id === SQUARE_ID);
+  const coffee = products.find((item) => item.id === COFFEE_ID);
 
   const [index, setIndex] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
   const [added, setAdded] = useState(false);
 
-  // التحول التلقائي من الدوائر إلى المربعات (يتوقف عند اختيار العميلة أو عند تفضيل تقليل الحركة)
+  if (!circle || !square || !coffee) return null;
+
+  const slides = [
+    {
+      key: "circle",
+      tab: "دوائر",
+      label: "ألواح دائرية",
+      product: circle,
+    },
+    {
+      key: "square",
+      tab: "مربعات",
+      label: "ألواح مربعة",
+      product: square,
+    },
+    {
+      key: "coffee",
+      tab: "بوكس القهوة",
+      label: "بوكس قهوة التراويح",
+      product: coffee,
+    },
+  ];
+
+  const current = slides[index].product;
+
   useEffect(() => {
     if (!autoplay) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const timer = setInterval(() => {
-      setIndex((current) => (current === 0 ? 1 : 0));
+      setIndex((current) => (current + 1) % 3);
     }, ROTATE_MS);
 
     return () => clearInterval(timer);
@@ -41,15 +66,6 @@ export default function RamadanFeatured() {
     const timer = setTimeout(() => setAdded(false), 2200);
     return () => clearTimeout(timer);
   }, [added]);
-
-  if (!circle || !square) return null;
-
-  const slides = [
-    { key: "circle", tab: "دوائر", label: "ألواح دائرية", product: circle },
-    { key: "square", tab: "مربعات", label: "ألواح مربعة", product: square },
-  ];
-
-  const current = slides[index].product;
 
   return (
     <section id="ramadan-featured" className="px-5 pt-16 lg:px-10">
@@ -65,19 +81,17 @@ export default function RamadanFeatured() {
             </span>
 
             <h2 className="mt-5 text-2xl font-bold leading-[1.7] text-[#795A64] sm:text-4xl">
-              ألواح رخامية
-              <span className="block text-[#C27F94]">هدايا شهر الخير</span>
+              {current.name}
             </h2>
 
             <p className="mx-auto mt-4 max-w-md text-sm leading-8 text-[#947980] md:mx-0">
-              إطارات مكتبية أو ألواح جدارية بآيات روحانية وألوان جميلة.
-              مقاس اللوح 10.5 سم، وتصلك داخل بوكس هدية.
+              {current.description}
             </p>
 
             <div
               role="tablist"
-              aria-label="شكل اللوح"
-              className="mt-6 inline-flex rounded-full bg-white/70 p-1"
+              aria-label="منتجات رمضان"
+              className="mt-6 inline-flex flex-wrap justify-center rounded-full bg-white/70 p-1"
             >
               {slides.map((slide, i) => (
                 <button
@@ -89,7 +103,7 @@ export default function RamadanFeatured() {
                     setIndex(i);
                     setAutoplay(false);
                   }}
-                  className={`rounded-full px-6 py-2 text-xs font-semibold transition ${
+                  className={`rounded-full px-5 py-2 text-xs font-semibold transition ${
                     i === index
                       ? "bg-[#B9788C] text-white shadow"
                       : "text-[#8E6D75] hover:text-[#B9788C]"
@@ -104,7 +118,11 @@ export default function RamadanFeatured() {
               <span className="text-2xl font-bold text-[#B9788C]">
                 <Price amount={current.price} size={24} />
               </span>
-              <span className="text-xs text-[#947980]">شامل البوكس والكيس</span>
+              <span className="text-xs text-[#947980]">
+                {current.id === COFFEE_ID
+                  ? "شامل القهوة"
+                  : "شامل البوكس والكيس"}
+              </span>
             </div>
 
             <div className="mt-6 flex flex-wrap justify-center gap-3 md:justify-start">
@@ -144,7 +162,9 @@ export default function RamadanFeatured() {
                   aria-hidden={i !== index}
                   tabIndex={i === index ? 0 : -1}
                   className={`absolute inset-0 block transition-opacity duration-700 ${
-                    i === index ? "opacity-100" : "pointer-events-none opacity-0"
+                    i === index
+                      ? "opacity-100"
+                      : "pointer-events-none opacity-0"
                   }`}
                 >
                   <img
