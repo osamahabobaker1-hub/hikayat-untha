@@ -1,7 +1,6 @@
 
 import { createHash, randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { products } from "@/data/products";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -42,13 +41,7 @@ function errorResponse(message: string, status = 400) {
 
 export async function POST(request: Request) {
   try {
-    // التحقق من جلسة المستخدم
-    const session = await auth();
-    const email = session?.user?.email?.trim().toLowerCase();
-
-    if (!email) {
-      return errorResponse("يجب تسجيل الدخول أولاً.", 401);
-    }
+    // لا يتطلب إرسال الطلب تسجيل الدخول
 
     // مفتاح فريد لكل محاولة طلب
     const idempotencyKey = request.headers.get("Idempotency-Key")?.trim();
@@ -269,9 +262,8 @@ export async function POST(request: Request) {
     const paymentMethod =
       payment === "تحويل بنكي" ? "bank_transfer" : "cod";
 
-    // بصمة بيانات الطلب: تمنع استخدام المفتاح نفسه لطلب مختلف
+    // بصمة بيانات الطلب لمنع تكرار الطلبات المختلفة
     const requestFingerprint = {
-      email,
       customerName,
       customerPhone,
       country,
@@ -304,7 +296,7 @@ export async function POST(request: Request) {
       .update(JSON.stringify(requestFingerprint))
       .digest("hex");
 
-    // رقم طلب جديد؛ عند التكرار سنسترجع الرقم الأصلي من قاعدة البيانات
+    // رقم طلب جديد؛ عند التكرار نسترجع الرقم الأصلي
     const now = new Date();
     const dateStamp = [
       String(now.getFullYear()).slice(-2),
@@ -324,7 +316,7 @@ export async function POST(request: Request) {
           order_number: generatedOrderNumber,
           customer_name: customerName,
           customer_phone: customerPhone,
-          customer_email: email,
+          customer_email: "",
           country,
           city,
           district,
@@ -376,7 +368,7 @@ export async function POST(request: Request) {
       return errorResponse("تعذر التأكد من حفظ الطلب.", 500);
     }
 
-    // استرجاع رقم الطلب الفعلي، سواء كان جديداً أو محفوظاً سابقاً
+    // استرجاع رقم الطلب الفعلي
     const { data: savedOrder, error: lookupError } = await supabaseAdmin
       .from("orders")
       .select("order_number")
@@ -394,7 +386,7 @@ export async function POST(request: Request) {
 
     const orderNumber = savedOrder.order_number;
 
-    // إنشاء رسالة واتساب من البيانات المعتمدة على الخادم
+    // إنشاء رسالة واتساب
     const orderLines = orderItems
       .map(
         (item, index) =>
@@ -448,7 +440,6 @@ ${orderLines}
 
 الاسم: ${customerName}
 رقم الهاتف: ${customerPhone}
-البريد الإلكتروني: ${email}
 
 ${giftSection}
 ------------------------

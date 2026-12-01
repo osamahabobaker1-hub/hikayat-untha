@@ -1,5 +1,6 @@
 
 "use client";
+
 import RamadanFeatured from "@/components/RamadanFeatured";
 import { products } from "@/data/products";
 import { useRef, useState } from "react";
@@ -7,7 +8,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Price } from "@/components/SarSymbol";
 import { useCart } from "@/context/CartContext";
-import AccountButton from "@/components/AccountButton";
 import SearchDropdown from "@/components/SearchDropdown";
 
 const categories = [
@@ -168,10 +168,6 @@ export default function Home() {
                 </svg>
               )}
             </button>
-
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E7CDD3] text-[#A96F80] transition hover:bg-[#F5DDE3]">
-              <AccountButton />
-            </div>
 
             <button
               onClick={reviewCart}
@@ -348,7 +344,9 @@ export default function Home() {
           </div>
         </div>
       </section>
-<RamadanFeatured />
+
+      <RamadanFeatured />
+
       {/* Products */}
       <section id="products" className="px-5 py-20 lg:px-10">
         <div className="mx-auto max-w-7xl">
@@ -511,6 +509,7 @@ export default function Home() {
             <p className="mt-3 text-xs leading-7 text-white/80">
               يسعدنا استقبال استفساراتك ومساعدتك في اختيار هديتك.
             </p>
+
             <div className="mt-5 flex flex-wrap justify-center gap-3 md:justify-start">
               <a
                 href="https://wa.me/966536643637"
@@ -524,6 +523,7 @@ export default function Home() {
                   <path d="M20.52 3.48A11.82 11.82 0 0 0 12.1 0C5.55 0 .22 5.33.22 11.88c0 2.1.55 4.15 1.6 5.96L.12 24l6.32-1.66a11.9 11.9 0 0 0 5.66 1.44h.01c6.55 0 11.88-5.33 11.88-11.88 0-3.17-1.23-6.15-3.47-8.42ZM12.1 21.75a9.88 9.88 0 0 1-5.03-1.38l-.36-.21-3.75.98 1-3.65-.24-.38a9.83 9.83 0 1 1 8.38 4.64Zm5.4-7.37c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.27.5 1.7.64.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
                 </svg>
               </a>
+
               <a
                 href="https://www.instagram.com/h.auntha"
                 target="_blank"
@@ -538,6 +538,7 @@ export default function Home() {
                   <circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none" />
                 </svg>
               </a>
+
               <a
                 href="https://www.tiktok.com/@h.auntha"
                 target="_blank"
@@ -550,6 +551,7 @@ export default function Home() {
                   <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.1V2h-3.5v13.67a2.9 2.9 0 0 1-2.9 2.9 2.9 2.9 0 1 1 2.9-2.9c0-.2-.02-.4-.06-.59V11.5a6.4 6.4 0 1 0 3.56 5.73V10.3a8.3 8.3 0 0 0 4.85 1.56V8.37a4.8 4.8 0 0 1-1.08-.12Z" />
                 </svg>
               </a>
+
               <a
                 href="mailto:hekayat.auntha1@gmail.com"
                 aria-label="البريد الإلكتروني"
@@ -562,6 +564,7 @@ export default function Home() {
                 </svg>
               </a>
             </div>
+
             <p className="mt-3 text-[11px] text-white/70">
               واتساب · إنستغرام · تيك توك · البريد الإلكتروني
             </p>
@@ -579,7 +582,6 @@ export default function Home() {
               <a href="#about" className="transition hover:text-white hover:underline">
                 عن المتجر
               </a>
-              
             </div>
           </div>
 
@@ -594,9 +596,7 @@ export default function Home() {
 
         {/* Payment and legal information */}
         <div className="bg-white px-5 py-6 text-center text-[#45363A]">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-3">
-
-          </div>
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-3"></div>
 
           <div className="mx-auto mt-6 max-w-7xl border-t border-[#D9D0CE] pt-5">
             <p className="text-xs text-[#66565A]">

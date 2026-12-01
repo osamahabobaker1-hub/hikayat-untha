@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -8,7 +9,6 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { Price } from "@/components/SarSymbol";
 
@@ -18,8 +18,6 @@ import { Price } from "@/components/SarSymbol";
 
 const WHATSAPP_NUMBER = "966536643637";
 
-// تكلفة الشحن بالريال. السعودية: نفس السعر لجميع المناطق.
-// دول الخليج: null = تُحدد تكلفة الشحن مع العميلة عبر واتساب
 const SHIPPING_BY_COUNTRY: Record<string, number | null> = {
   السعودية: 30,
   الإمارات: null,
@@ -29,14 +27,9 @@ const SHIPPING_BY_COUNTRY: Record<string, number | null> = {
   عُمان: null,
 };
 
-// الشحن مجاني عندما يبلغ المجموع بعد الخصم هذا المبلغ. null = لا يوجد شحن مجاني
 const FREE_SHIPPING_THRESHOLD: number | null = null;
-
-// فعّليها فقط إذا كان متجرك مسجلاً في ضريبة القيمة المضافة وأسعارك شاملة لها
 const PRICES_INCLUDE_VAT = false;
 
-// أكواد الخصم. اكتبي الكود بحروف كبيرة. الصندوق يظهر للعميلة فقط إذا أضفتِ كوداً هنا.
-// مثال: HEKAYA10: { type: "percent", value: 10 },
 const COUPONS: Record<string, { type: "percent" | "fixed"; value: number }> = {};
 
 const DELIVERY_SLOTS = ["صباحاً", "عصراً", "مساءً"];
@@ -277,15 +270,8 @@ function Toggle({
 
 /* ---------- الصفحة ---------- */
 
-type SessionUser = { name?: string | null; email?: string | null };
-
 export default function CheckoutPage() {
-  const router = useRouter();
   const { cart, cartCount, cartTotal, isLoaded } = useCart();
-
-  // undefined = جارٍ التحقق، null = غير مسجّلة الدخول
-  const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
-  const userEmail = user?.email ?? "";
 
   // بيانات العميلة
   const [name, setName] = useState("");
@@ -313,7 +299,6 @@ export default function CheckoutPage() {
   const [deliverySlot, setDeliverySlot] = useState(DELIVERY_SLOTS[0]);
 
   // الدفع والخصم
-  // طريقة الدفع الوحيدة المتاحة حالياً
   const payment = "تحويل بنكي";
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
@@ -335,46 +320,7 @@ export default function CheckoutPage() {
     }
   }, [error]);
 
-  // تسجيل الدخول إجباري: إن لم توجد جلسة يُحوَّل العميل إلى صفحة الدخول
-  useEffect(() => {
-    let active = true;
-
-    function goToLogin() {
-      router.replace("/login?callbackUrl=/checkout");
-    }
-
-    fetch("/api/auth/session")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (!active) return;
-
-        const sessionUser: SessionUser | null = data?.user?.email
-          ? data.user
-          : null;
-
-        setUser(sessionUser);
-
-        if (!sessionUser) {
-          goToLogin();
-          return;
-        }
-
-        if (sessionUser.name) {
-          setName((current) => current || sessionUser.name || "");
-        }
-      })
-      .catch(() => {
-        if (!active) return;
-        setUser(null);
-        goToLogin();
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [router]);
-
-  // أقرب تاريخ توصيل (غداً). يُحسب داخل useEffect لأن Next.js لا يسمح بـ new Date() أثناء الرسم
+  // أقرب تاريخ توصيل (غداً)
   const [minDate, setMinDate] = useState("");
 
   useEffect(() => {
@@ -398,10 +344,13 @@ export default function CheckoutPage() {
         )
       )
     : 0;
+
   const afterDiscount = round2(cartTotal - discount);
 
   const qualifiesFreeShipping =
-    FREE_SHIPPING_THRESHOLD !== null && afterDiscount >= FREE_SHIPPING_THRESHOLD;
+    FREE_SHIPPING_THRESHOLD !== null &&
+    afterDiscount >= FREE_SHIPPING_THRESHOLD;
+
   const baseShipping = SHIPPING_BY_COUNTRY[country] ?? null;
   const shipping: number | null = qualifiesFreeShipping ? 0 : baseShipping;
 
@@ -481,8 +430,14 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (isSaudi && shortAddress.trim() && !/^[A-Za-z]{4}\d{4}$/.test(shortAddress.trim())) {
-      setError("العنوان الوطني المختصر يتكون من 4 أحرف و4 أرقام، مثل: ABCD1234");
+    if (
+      isSaudi &&
+      shortAddress.trim() &&
+      !/^[A-Za-z]{4}\d{4}$/.test(shortAddress.trim())
+    ) {
+      setError(
+        "العنوان الوطني المختصر يتكون من 4 أحرف و4 أرقام، مثل: ABCD1234"
+      );
       return;
     }
 
@@ -571,7 +526,6 @@ ${shippingPending ? "الإجمالي قبل الشحن" : "الإجمالي"}: 
 
 الاسم: ${cleanText(name)}
 رقم الهاتف: ${customerPhone}
-البريد الإلكتروني: ${userEmail}
 ${giftSection}
 ------------------------
 بيانات التوصيل
@@ -618,7 +572,7 @@ ${cleanText(notes) || "لا توجد"}
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  if (!isLoaded || !user) {
+  if (!isLoaded) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#FBF7F3] text-[#A96F80]">
         جارٍ تجهيز طلبك... ♡
@@ -752,7 +706,12 @@ ${cleanText(notes) || "لا توجد"}
               hint="نستخدمها لتأكيد الطلب والتواصل معك."
             >
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field id="name" label="الاسم الكامل" required className="sm:col-span-2">
+                <Field
+                  id="name"
+                  label="الاسم الكامل"
+                  required
+                  className="sm:col-span-2"
+                >
                   <input
                     id="name"
                     required
@@ -786,16 +745,6 @@ ${cleanText(notes) || "لا توجد"}
                     className={`${inputClass} text-left`}
                   />
                 </Field>
-
-                <Field id="email" label="البريد الإلكتروني">
-                  <input
-                    id="email"
-                    dir="ltr"
-                    readOnly
-                    value={userEmail}
-                    className={`${inputClass} cursor-not-allowed text-left text-[#8D7C7F]`}
-                  />
-                </Field>
               </div>
             </Section>
 
@@ -815,7 +764,11 @@ ${cleanText(notes) || "لا توجد"}
               {isGift && (
                 <div className="mt-6 space-y-5">
                   <div className="grid gap-5 sm:grid-cols-2">
-                    <Field id="recipientName" label="اسم المُهدى إليه" required>
+                    <Field
+                      id="recipientName"
+                      label="اسم المُهدى إليه"
+                      required
+                    >
                       <input
                         id="recipientName"
                         value={recipientName}
@@ -878,7 +831,10 @@ ${cleanText(notes) || "لا توجد"}
                       placeholder="اكتبي رسالتك أو اختاري مناسبة من الأعلى"
                       className={`${inputClass} resize-y`}
                     />
-                    <p className="mt-2 text-left text-[10px] text-[#A28D8F]" dir="ltr">
+                    <p
+                      className="mt-2 text-left text-[10px] text-[#A28D8F]"
+                      dir="ltr"
+                    >
                       {giftMessage.length}/250
                     </p>
                   </div>
@@ -943,7 +899,12 @@ ${cleanText(notes) || "لا توجد"}
                 </Field>
 
                 {isSaudi && city === OTHER_CITY && (
-                  <Field id="cityOther" label="اسم المدينة" required className="sm:col-span-2">
+                  <Field
+                    id="cityOther"
+                    label="اسم المدينة"
+                    required
+                    className="sm:col-span-2"
+                  >
                     <input
                       id="cityOther"
                       required
@@ -955,7 +916,12 @@ ${cleanText(notes) || "لا توجد"}
                   </Field>
                 )}
 
-                <Field id="district" label="الحي" required className="sm:col-span-2">
+                <Field
+                  id="district"
+                  label="الحي"
+                  required
+                  className="sm:col-span-2"
+                >
                   <input
                     id="district"
                     required
@@ -966,7 +932,12 @@ ${cleanText(notes) || "لا توجد"}
                   />
                 </Field>
 
-                <Field id="address" label="العنوان بالتفصيل" required className="sm:col-span-2">
+                <Field
+                  id="address"
+                  label="العنوان بالتفصيل"
+                  required
+                  className="sm:col-span-2"
+                >
                   <textarea
                     id="address"
                     required
@@ -1022,8 +993,16 @@ ${cleanText(notes) || "لا توجد"}
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   {[
-                    { value: "asap", title: "أقرب وقت ممكن", desc: "نرتب التوصيل بعد تأكيد الطلب." },
-                    { value: "scheduled", title: "تحديد موعد", desc: "اختاري اليوم والفترة المناسبة." },
+                    {
+                      value: "asap",
+                      title: "أقرب وقت ممكن",
+                      desc: "نرتب التوصيل بعد تأكيد الطلب.",
+                    },
+                    {
+                      value: "scheduled",
+                      title: "تحديد موعد",
+                      desc: "اختاري اليوم والفترة المناسبة.",
+                    },
                   ].map((option) => (
                     <label
                       key={option.value}
@@ -1039,7 +1018,9 @@ ${cleanText(notes) || "لا توجد"}
                         value={option.value}
                         checked={deliveryMode === option.value}
                         onChange={() =>
-                          setDeliveryMode(option.value as "asap" | "scheduled")
+                          setDeliveryMode(
+                            option.value as "asap" | "scheduled"
+                          )
                         }
                         className="mt-1 accent-[#B9788C]"
                       />
@@ -1057,7 +1038,11 @@ ${cleanText(notes) || "لا توجد"}
 
                 {deliveryMode === "scheduled" && (
                   <div className="mt-4 grid gap-5 sm:grid-cols-2">
-                    <Field id="deliveryDate" label="تاريخ التوصيل" required>
+                    <Field
+                      id="deliveryDate"
+                      label="تاريخ التوصيل"
+                      required
+                    >
                       <input
                         id="deliveryDate"
                         type="date"
@@ -1269,7 +1254,9 @@ ${cleanText(notes) || "لا توجد"}
                     "حصلتِ على شحن مجاني ♡"
                   ) : (
                     <>
-                      أضيفي <Price amount={freeShippingRemaining} size={11} /> للحصول على شحن مجاني
+                      أضيفي{" "}
+                      <Price amount={freeShippingRemaining} size={11} />{" "}
+                      للحصول على شحن مجاني
                     </>
                   )}
                 </p>
@@ -1302,7 +1289,8 @@ ${cleanText(notes) || "لا توجد"}
               {shippingPending
                 ? "تكلفة الشحن إلى دول الخليج تُحدد معكِ عبر واتساب قبل اعتماد الطلب، والمبلغ أعلاه لا يشمل الشحن."
                 : "سيتم تأكيد الطلب والمبلغ النهائي معكِ عبر واتساب."}
-              {PRICES_INCLUDE_VAT && " الأسعار شاملة ضريبة القيمة المضافة (15%)."}
+              {PRICES_INCLUDE_VAT &&
+                " الأسعار شاملة ضريبة القيمة المضافة (15%)."}
             </p>
 
             <label className="mt-5 flex cursor-pointer items-start gap-3 text-xs leading-6 text-[#795F66]">
@@ -1312,7 +1300,9 @@ ${cleanText(notes) || "لا توجد"}
                 onChange={(e) => setAgree(e.target.checked)}
                 className="mt-1 accent-[#B9788C]"
               />
-              <span>أوافق على الشروط والأحكام وسياسة الاستبدال والاسترجاع.</span>
+              <span>
+                أوافق على الشروط والأحكام وسياسة الاستبدال والاسترجاع.
+              </span>
             </label>
 
             {error && (
