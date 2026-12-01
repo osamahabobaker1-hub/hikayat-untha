@@ -2,7 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCart } from "@/context/CartContext";
+import {
+  useCart,
+  getCartItemUnitPrice,
+} from "@/context/CartContext";
 import { Price } from "@/components/SarSymbol";
 
 export default function CartPage() {
@@ -26,7 +29,6 @@ export default function CartPage() {
   return (
     <main className="min-h-screen bg-[#FBF7F3] px-5 py-10 text-[#45363A]">
       <div className="mx-auto max-w-4xl">
-
         <Link
           href="/"
           className="text-sm text-[#A96F80] transition hover:text-[#795F66]"
@@ -62,75 +64,116 @@ export default function CartPage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-[1fr_320px]">
-
             <section className="space-y-4">
-              {cart.map((item) => (
-                <article
-                  key={item.product.id}
-                  className="flex gap-4 rounded-2xl border border-[#EFE3E0] bg-white p-3 shadow-sm sm:p-5"
-                >
-                  <img
-                    src={item.product.image}
-                    alt={item.product.name}
-                    className="h-28 w-24 rounded-xl object-cover sm:h-32 sm:w-32"
-                  />
+              {cart.map((item) => {
+                const unitPrice = getCartItemUnitPrice(item);
+                const isCoffeeBox = item.product.id === 1003;
 
-                  <div className="flex min-w-0 flex-1 flex-col justify-between">
-                    <div>
-                      <p className="text-[10px] text-[#B78A62]">
-                        {item.product.category}
-                      </p>
-                      <h2 className="mt-1 text-sm font-bold text-[#654D53]">
-                        {item.product.name}
-                      </h2>
-                      <p className="mt-2 text-sm font-bold text-[#B9788C]">
-                        <Price amount={item.product.price} size={13} />
-                      </p>
-                    </div>
+                return (
+                  <article
+                    key={item.itemKey}
+                    className="flex gap-4 rounded-2xl border border-[#EFE3E0] bg-white p-3 shadow-sm sm:p-5"
+                  >
+                    <img
+                      src={item.product.image}
+                      alt={item.product.name}
+                      className="h-28 w-24 rounded-xl object-cover sm:h-32 sm:w-32"
+                    />
 
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 rounded-xl bg-[#FBF7F3] px-2 py-1">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
+                      <div>
+                        <p className="text-[10px] text-[#B78A62]">
+                          {item.product.category}
+                        </p>
+
+                        <h2 className="mt-1 text-sm font-bold text-[#654D53]">
+                          {item.product.name}
+                        </h2>
+
+                        {isCoffeeBox && (
+                          <div className="mt-2 space-y-1 text-xs text-[#8D7C7F]">
+                            <p>
+                              اللون: {item.options?.color || "غير محدد"}
+                            </p>
+                            <p>
+                              عبوة القهوة: {item.options?.coffeeContainer || "غير محددة"}
+                            </p>
+                            <p>
+                              كيس هدية: {item.options?.giftBag ? "نعم (+3 ريال)" : "لا"}
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="mt-2 text-sm font-bold text-[#B9788C]">
+                          <Price amount={unitPrice} size={13} />
+                          <span className="mr-1 text-[10px] font-normal text-[#9B8587]">
+                            للقطعة
+                          </span>
+                        </div>
+
+                        {item.options?.giftBag && (
+                          <p className="mt-1 text-[10px] text-[#A96F80]">
+                            السعر يشمل 3 ريالات لكيس الهدية
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 rounded-xl bg-[#FBF7F3] px-2 py-1">
+                          <button
+                            onClick={() =>
+                              updateQuantity(
+                                item.itemKey,
+                                item.quantity - 1
+                              )
+                            }
+                            className="h-7 w-7 rounded-lg text-lg text-[#A96F80] hover:bg-[#F5DDE3]"
+                            aria-label="تقليل الكمية"
+                          >
+                            −
+                          </button>
+
+                          <span className="min-w-4 text-center text-sm font-semibold">
+                            {item.quantity}
+                          </span>
+
+                          <button
+                            onClick={() =>
+                              updateQuantity(
+                                item.itemKey,
+                                item.quantity + 1
+                              )
+                            }
+                            className="h-7 w-7 rounded-lg text-lg text-[#A96F80] hover:bg-[#F5DDE3]"
+                            aria-label="زيادة الكمية"
+                          >
+                            +
+                          </button>
+                        </div>
+
                         <button
-                          onClick={() =>
-                            updateQuantity(
-                              item.product.id,
-                              item.quantity - 1
-                            )
-                          }
-                          className="h-7 w-7 rounded-lg text-lg text-[#A96F80] hover:bg-[#F5DDE3]"
-                          aria-label="تقليل الكمية"
+                          onClick={() => removeFromCart(item.itemKey)}
+                          className="text-xs text-[#B18C91] transition hover:text-red-500"
                         >
-                          −
-                        </button>
-
-                        <span className="min-w-4 text-center text-sm font-semibold">
-                          {item.quantity}
-                        </span>
-
-                        <button
-                          onClick={() =>
-                            updateQuantity(
-                              item.product.id,
-                              item.quantity + 1
-                            )
-                          }
-                          className="h-7 w-7 rounded-lg text-lg text-[#A96F80] hover:bg-[#F5DDE3]"
-                          aria-label="زيادة الكمية"
-                        >
-                          +
+                          حذف المنتج
                         </button>
                       </div>
 
-                      <button
-                        onClick={() => removeFromCart(item.product.id)}
-                        className="text-xs text-[#B18C91] transition hover:text-red-500"
-                      >
-                        حذف المنتج
-                      </button>
+                      <div className="mt-3 flex justify-between border-t border-dashed border-[#E8D6D9] pt-2 text-xs">
+                        <span className="text-[#8D7C7F]">
+                          إجمالي المنتج
+                        </span>
+                        <span className="font-bold text-[#654D53]">
+                          <Price
+                            amount={unitPrice * item.quantity}
+                            size={13}
+                          />
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </section>
 
             <aside className="h-fit rounded-2xl border border-[#EFE3E0] bg-white p-5 shadow-sm">
@@ -165,18 +208,18 @@ export default function CartPage() {
               </p>
 
               <Link
-  href="/checkout"
-  className="mt-6 block rounded-xl bg-[#B9788C] py-3 text-center text-sm font-semibold text-white transition hover:bg-[#A7667C]"
->
-  متابعة وإتمام الطلب ←
-</Link>
+                href="/checkout"
+                className="mt-6 block rounded-xl bg-[#B9788C] py-3 text-center text-sm font-semibold text-white transition hover:bg-[#A7667C]"
+              >
+                متابعة وإتمام الطلب ←
+              </Link>
 
-<Link
-  href="/#products"
-  className="mt-3 block rounded-xl border border-[#DCC6C8] py-3 text-center text-sm font-semibold text-[#A96F80] transition hover:bg-[#F5DDE3]"
->
-  مواصلة التسوق
-</Link>
+              <Link
+                href="/#products"
+                className="mt-3 block rounded-xl border border-[#DCC6C8] py-3 text-center text-sm font-semibold text-[#A96F80] transition hover:bg-[#F5DDE3]"
+              >
+                مواصلة التسوق
+              </Link>
 
               <p className="mt-4 text-center text-[10px] text-[#B29B9E]">
                 حكاية أنثى · حكاية تُهدى بحب ♡

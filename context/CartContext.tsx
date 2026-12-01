@@ -20,9 +20,17 @@ export type Product = {
   label: string;
 };
 
+export type ProductOptions = {
+  color?: string;
+  coffeeContainer?: string;
+  giftBag?: boolean;
+};
+
 export type CartItem = {
+  itemKey: string;
   product: Product;
   quantity: number;
+  options?: ProductOptions;
 };
 
 type CartContextType = {
@@ -30,21 +38,25 @@ type CartContextType = {
   cartCount: number;
   cartTotal: number;
   isLoaded: boolean;
-  addToCart: (product: Product) => void;
-  updateQuantity: (id: number, quantity: number) => void;
-  removeFromCart: (id: number) => void;
+  addToCart: (product: Product, options?: ProductOptions) => void;
+  updateQuantity: (itemKey: string, quantity: number) => void;
+  removeFromCart: (itemKey: string) => void;
   clearCart: () => void;
 };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const STORAGE_KEY = "hikayat-untha-cart";
+const GIFT_BAG_PRICE = 3;
+
+export function getCartItemUnitPrice(item: CartItem) {
+  return item.product.price + (item.options?.giftBag ? GIFT_BAG_PRICE : 0);
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // استعادة السلة المحفوظة عند فتح المتجر
   useEffect(() => {
     try {
       const savedCart = localStorage.getItem(STORAGE_KEY);
@@ -53,7 +65,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(savedCart);
 
         if (Array.isArray(parsed)) {
-          setCart(parsed);
+          const normalizedCart: CartItem[] = parsed.map((item) => ({
+            ...item,
+            itemKey: item.itemKey ?? `${item.product.id}::legacy`,
+          }));
+
+          setCart(normalizedCart);
         }
       }
     } catch {
@@ -63,47 +80,58 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // حفظ أي تغيير في السلة
   useEffect(() => {
     if (!isLoaded) return;
-
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
   }, [cart, isLoaded]);
 
-  function addToCart(product: Product) {
+  function addToCart(product: Product, options?: ProductOptions) {
+    const itemKey = [
+      product.id,
+      options?.color ?? "",
+      options?.coffeeContainer ?? "",
+      options?.giftBag ? "bag" : "no-bag",
+    ].join("::");
+
     setCart((current) => {
-      const existing = current.find(
-        (item) => item.product.id === product.id
-      );
+      const existing = current.find((item) => item.itemKey === itemKey);
 
       if (existing) {
         return current.map((item) =>
-          item.product.id === product.id
+          item.itemKey === itemKey
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       }
 
-      return [...current, { product, quantity: 1 }];
+      return [
+        ...current,
+        {
+          itemKey,
+          product,
+          quantity: 1,
+          options,
+        },
+      ];
     });
   }
 
-  function updateQuantity(id: number, quantity: number) {
+  function updateQuantity(itemKey: string, quantity: number) {
     if (quantity <= 0) {
-      removeFromCart(id);
+      removeFromCart(itemKey);
       return;
     }
 
     setCart((current) =>
       current.map((item) =>
-        item.product.id === id ? { ...item, quantity } : item
+        item.itemKey === itemKey ? { ...item, quantity } : item
       )
     );
   }
 
-  function removeFromCart(id: number) {
+  function removeFromCart(itemKey: string) {
     setCart((current) =>
-      current.filter((item) => item.product.id !== id)
+      current.filter((item) => item.itemKey !== itemKey)
     );
   }
 
@@ -117,7 +145,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const cartTotal = cart.reduce(
-    (total, item) => total + item.product.price * item.quantity,
+    (total, item) => total + getCartItemUnitPrice(item) * item.quantity,
     0
   );
 
@@ -151,3 +179,5 @@ export function useCart() {
 
   return context;
 }
+
+export default CartProvider;

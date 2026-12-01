@@ -9,7 +9,10 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { useCart } from "@/context/CartContext";
+import {
+  useCart,
+  getCartItemUnitPrice,
+} from "@/context/CartContext";
 import { Price } from "@/components/SarSymbol";
 
 /* =====================================================================
@@ -461,11 +464,23 @@ export default function CheckoutPage() {
 
     const orderItems = cart
       .map((item, index) => {
-        const lineTotal = round2(item.product.price * item.quantity);
+        const unitPrice = getCartItemUnitPrice(item);
+        const lineTotal = round2(unitPrice * item.quantity);
+        const isCoffeeBox = item.product.id === 1003;
+
+        const optionsSection = isCoffeeBox
+          ? `
+اللون: ${item.options?.color || "غير محدد"}
+نوع عبوة القهوة: ${item.options?.coffeeContainer || "غير محدد"}
+كيس هدية: ${item.options?.giftBag ? "نعم (+3 ريال)" : "لا"}
+سعر البوكس الأساسي: ${item.product.price} ريال${
+              item.options?.giftBag ? "\nسعر كيس الهدية: 3 ريالات" : ""
+            }`
+          : "";
 
         return `${index + 1}- ${item.product.name}
-الكمية: ${item.quantity}
-سعر القطعة: ${item.product.price} ريال
+الكمية: ${item.quantity}${optionsSection}
+سعر القطعة: ${unitPrice} ريال
 الإجمالي: ${lineTotal} ريال`;
       })
       .join("\n\n");
@@ -1106,14 +1121,18 @@ ${cleanText(notes) || "لا توجد"}
             </Section>
 
             {/* ملاحظات */}
-            <Section eyebrow="NOTES" title="ملاحظات إضافية">
+            <Section
+              eyebrow="NOTES"
+              title="ملاحظات إضافية"
+              hint="إذا حابة تضيفي كرت رمضاني، اكتبي الاسم والتفاصيل هنا."
+            >
               <textarea
                 id="notes"
                 aria-label="ملاحظات إضافية"
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="تعليمات خاصة بالتوصيل أو تغليف الهدية (اختياري)"
+                placeholder="اكتبي الاسم المطلوب على الكرت وأي تفاصيل إضافية (اختياري)"
                 className={`${inputClass} resize-y`}
               />
             </Section>
@@ -1138,31 +1157,53 @@ ${cleanText(notes) || "لا توجد"}
             </div>
 
             <div className="mt-6 space-y-4">
-              {cart.map((item) => (
-                <div key={item.product.id} className="flex items-center gap-3">
-                  <img
-                    src={item.product.image}
-                    alt={item.product.name}
-                    className="h-16 w-16 rounded-xl object-cover"
-                  />
+              {cart.map((item) => {
+                const unitPrice = getCartItemUnitPrice(item);
+                const isCoffeeBox = item.product.id === 1003;
 
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-[#795F66]">
-                      {item.product.name}
-                    </p>
-                    <p className="mt-1 text-[10px] text-[#A28D8F]">
-                      الكمية: {item.quantity}
-                    </p>
-                  </div>
-
-                  <span className="text-xs font-bold text-[#B9788C]">
-                    <Price
-                      amount={item.product.price * item.quantity}
-                      size={12}
+                return (
+                  <div
+                    key={item.itemKey}
+                    className="flex items-start gap-3"
+                  >
+                    <img
+                      src={item.product.image}
+                      alt={item.product.name}
+                      className="h-16 w-16 rounded-xl object-cover"
                     />
-                  </span>
-                </div>
-              ))}
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-[#795F66]">
+                        {item.product.name}
+                      </p>
+
+                      <p className="mt-1 text-[10px] text-[#A28D8F]">
+                        الكمية: {item.quantity}
+                      </p>
+
+                      {isCoffeeBox && (
+                        <div className="mt-2 space-y-1 text-[10px] text-[#A96F80]">
+                          <p>اللون: {item.options?.color || "غير محدد"}</p>
+                          <p>
+                            العبوة: {item.options?.coffeeContainer || "غير محددة"}
+                          </p>
+                          <p>
+                            كيس الهدية:{" "}
+                            {item.options?.giftBag ? "نعم (+3 ريال)" : "لا"}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <span className="shrink-0 text-xs font-bold text-[#B9788C]">
+                      <Price
+                        amount={unitPrice * item.quantity}
+                        size={12}
+                      />
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
             {hasCoupons && (

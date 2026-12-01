@@ -2,7 +2,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
-
 export const metadata: Metadata = {
   title: "حكاية أنثى | هدايا وتوزيعات رمضان",
   description:
