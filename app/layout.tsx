@@ -2,6 +2,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
+import StoreFooter from "@/components/StoreFooter";
+
 export const metadata: Metadata = {
   title: "حكاية أنثى | هدايا وتوزيعات رمضان",
   description:
@@ -16,7 +18,10 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <body>
-        <CartProvider>{children}</CartProvider>
+        <CartProvider>
+          {children}
+          <StoreFooter />
+        </CartProvider>
       </body>
     </html>
   );

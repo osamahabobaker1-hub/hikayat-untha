@@ -18,9 +18,16 @@ const COUNTRIES = [
 const DELIVERY_SLOTS = ["صباحاً", "عصراً", "مساءً"];
 const MAX_QUANTITY = 99;
 
+const COFFEE_BOX_ID = 1003;
+const PRAYER_RUG_ID = 1004;
+const MIRROR_STAND_ID = 1005;
+const COASTER_ID = 1006;
+
+const COFFEE_COLORS = ["وردي", "موفي", "عودي", "أخضر", "أزرق"];
+const COFFEE_CONTAINERS = ["علبة زجاجية", "ظرف أبيض"];
+
 function text(value: unknown, maxLength = 500): string {
   if (typeof value !== "string") return "";
-
   return value
     .replace(/[\u0000-\u001F\u007F]/g, " ")
     .trim()
@@ -41,9 +48,6 @@ function errorResponse(message: string, status = 400) {
 
 export async function POST(request: Request) {
   try {
-    // لا يتطلب إرسال الطلب تسجيل الدخول
-
-    // مفتاح فريد لكل محاولة طلب
     const idempotencyKey = request.headers.get("Idempotency-Key")?.trim();
 
     if (
@@ -63,7 +67,6 @@ export async function POST(request: Request) {
 
     const data = body as Record<string, unknown>;
 
-    // التحقق من المنتجات والكميات
     if (
       !Array.isArray(data.items) ||
       data.items.length === 0 ||
@@ -72,10 +75,17 @@ export async function POST(request: Request) {
       return errorResponse("السلة فارغة أو تحتوي على بيانات غير صحيحة.");
     }
 
-    const quantities = new Map<number, number>();
+    const orderItems: Array<{
+      product_id: string;
+      product_name: string;
+      variant: string | null;
+      quantity: number;
+      unit_price: number;
+      line_total: number;
+    }> = [];
 
     for (const item of data.items) {
-      if (!item || typeof item !== "object") {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
         return errorResponse("أحد المنتجات غير صحيح.");
       }
 
@@ -92,18 +102,6 @@ export async function POST(request: Request) {
         return errorResponse("رقم المنتج أو الكمية غير صحيح.");
       }
 
-      const nextQuantity = (quantities.get(productId) ?? 0) + quantity;
-
-      if (nextQuantity > MAX_QUANTITY) {
-        return errorResponse("الكمية المطلوبة أكبر من الحد المسموح.");
-      }
-
-      quantities.set(productId, nextQuantity);
-    }
-
-    const orderItems = [];
-
-    for (const [productId, quantity] of quantities) {
       const product = products.find((item) => item.id === productId);
 
       if (!product) {
@@ -116,17 +114,130 @@ export async function POST(request: Request) {
         );
       }
 
+      const rawOptions = row.options;
+
+      if (
+        rawOptions !== undefined &&
+        rawOptions !== null &&
+        (typeof rawOptions !== "object" || Array.isArray(rawOptions))
+      ) {
+        return errorResponse("خيارات أحد المنتجات غير صحيحة.");
+      }
+
+      const options =
+        rawOptions && typeof rawOptions === "object"
+          ? (rawOptions as Record<string, unknown>)
+          : {};
+
+      const color = text(options.color, 80);
+      const coffeeContainer = text(options.coffeeContainer, 80);
+      const giftBag = options.giftBag === true;
+      const shape = text(options.shape, 30);
+      const giftCardText = text(options.giftCardText, 150);
+
+      const variantParts: string[] = [];
+
+      // بوكس قهوة التراويح - 1003
+      if (productId === COFFEE_BOX_ID) {
+        if (!COFFEE_COLORS.includes(color)) {
+          return errorResponse("يرجى اختيار لون صحيح لبوكس القهوة.");
+        }
+
+        if (!COFFEE_CONTAINERS.includes(coffeeContainer)) {
+          return errorResponse("يرجى اختيار عبوة قهوة صحيحة.");
+        }
+
+        if (
+          options.giftBag !== undefined &&
+          typeof options.giftBag !== "boolean"
+        ) {
+          return errorResponse("اختيار كيس الهدية غير صحيح.");
+        }
+
+        variantParts.push(`اللون: ${color}`);
+        variantParts.push(`عبوة القهوة: ${coffeeContainer}`);
+
+        if (giftBag) {
+          variantParts.push("كيس هدية: نعم");
+        }
+      } else {
+        if (giftBag) {
+          return errorResponse(
+            "كيس الهدية الإضافي متاح لبوكس القهوة فقط."
+          );
+        }
+
+        if (coffeeContainer) {
+          return errorResponse("خيار عبوة القهوة غير متاح لهذا المنتج.");
+        }
+      }
+
+      // سجادة صلاة التراويح - 1004
+      if (productId === PRAYER_RUG_ID) {
+        const validColors = Array.from(
+          { length: 5 },
+          (_, index) => `اللون ${index + 1}`
+        );
+
+        if (!validColors.includes(color)) {
+          return errorResponse("يرجى اختيار لون صحيح لسجادة الصلاة.");
+        }
+
+        variantParts.push(`لون السجادة: ${color}`);
+      }
+
+      // هدية استاندات المرايا - 1005
+      if (productId === MIRROR_STAND_ID) {
+        if (!/^الشكل (?:[1-9]|10)$/.test(shape)) {
+          return errorResponse("يرجى اختيار شكل صحيح لهدية المرايا.");
+        }
+
+        if (color) {
+          return errorResponse("خيار اللون غير متاح لهدية المرايا.");
+        }
+
+        variantParts.push(`الشكل المختار: ${shape}`);
+
+        if (giftCardText) {
+          variantParts.push(`عبارة كرت الإهداء: ${giftCardText}`);
+        }
+      } else if (shape || giftCardText) {
+        return errorResponse(
+          "خيارات شكل الهدية وكرت الإهداء غير متاحة لهذا المنتج."
+        );
+      }
+
+      // كوستر القهوة - 1006
+      if (productId === COASTER_ID) {
+        const validColors = Array.from(
+          { length: 6 },
+          (_, index) => `اللون ${index + 1}`
+        );
+
+        if (!validColors.includes(color)) {
+          return errorResponse("يرجى اختيار لون صحيح للكوستر.");
+        }
+
+        variantParts.push(`لون الكوستر: ${color}`);
+      }
+
+      const variant =
+        variantParts.length > 0 ? variantParts.join("، ") : null;
+
+      const unitPrice = round2(
+        product.price + (productId === COFFEE_BOX_ID && giftBag ? 3 : 0)
+      );
+
       orderItems.push({
         product_id: String(product.id),
         product_name: product.name,
-        variant: null,
+        variant,
         quantity,
-        unit_price: product.price,
-        line_total: round2(product.price * quantity),
+        unit_price: unitPrice,
+        line_total: round2(unitPrice * quantity),
       });
     }
 
-    // البيانات الشخصية
     const customerName = text(data.name, 120);
     const customerPhone = text(data.phone, 20);
     const country = text(data.country, 40);
@@ -145,7 +256,6 @@ export async function POST(request: Request) {
       return errorResponse("يرجى مراجعة البيانات الشخصية والعنوان.");
     }
 
-    // بيانات الإهداء
     const isGift = data.isGift === true;
     const recipientName = text(data.recipientName, 120);
     const recipientPhone = text(data.recipientPhone, 20);
@@ -156,101 +266,34 @@ export async function POST(request: Request) {
       return errorResponse("يرجى مراجعة بيانات المُهدى إليه.");
     }
 
-    // بيانات العنوان
     const shortAddress = text(data.shortAddress, 8).toUpperCase();
     const mapLink = text(data.mapLink, 1000);
 
-    if (
-      shortAddress &&
-      country === "السعودية" &&
-      !/^[A-Z]{4}\d{4}$/.test(shortAddress)
-    ) {
-      return errorResponse("العنوان الوطني المختصر غير صحيح.");
-    }
-
-    if (mapLink) {
-      try {
-        const parsedUrl = new URL(mapLink);
-
-        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-          return errorResponse("رابط الموقع غير صحيح.");
-        }
-      } catch {
-        return errorResponse("رابط الموقع غير صحيح.");
-      }
-    }
-
-    // موعد التوصيل
     const deliveryMode = data.deliveryMode;
     const deliveryDate = text(data.deliveryDate, 10);
     const deliverySlot = text(data.deliverySlot, 20);
 
-    if (!["asap", "scheduled"].includes(String(deliveryMode))) {
-      return errorResponse("طريقة تحديد موعد التوصيل غير صحيحة.");
+    if (deliveryMode !== "asap" && deliveryMode !== "scheduled") {
+      return errorResponse("طريقة التوصيل غير صحيحة.");
     }
-
-    if (deliveryMode === "scheduled") {
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate) ||
-        !DELIVERY_SLOTS.includes(deliverySlot)
-      ) {
-        return errorResponse("يرجى مراجعة موعد التوصيل.");
-      }
-
-      const [year, month, day] = deliveryDate.split("-").map(Number);
-      const requestedDate = new Date(Date.UTC(year, month - 1, day));
-
-      const isRealDate =
-        requestedDate.getUTCFullYear() === year &&
-        requestedDate.getUTCMonth() === month - 1 &&
-        requestedDate.getUTCDate() === day;
-
-      if (!isRealDate) {
-        return errorResponse("تاريخ التوصيل غير صالح.");
-      }
-
-      const today = new Date();
-      const todayAtMidnight = Date.UTC(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate()
-      );
-
-      if (requestedDate.getTime() <= todayAtMidnight) {
-        return errorResponse("يجب اختيار تاريخ التوصيل من الغد فصاعداً.");
-      }
-    }
-
-    // الدفع
-    const payment = data.payment;
 
     if (
-      payment !== "تحويل بنكي" &&
-      payment !== "الدفع عند الاستلام"
+      deliveryMode === "scheduled" &&
+      (!deliveryDate || !DELIVERY_SLOTS.includes(deliverySlot))
     ) {
-      return errorResponse("طريقة الدفع غير صحيحة.");
-    }
-
-    if (payment === "الدفع عند الاستلام" && country !== "السعودية") {
-      return errorResponse("الدفع عند الاستلام متاح داخل السعودية فقط.");
-    }
-
-    // أكواد الخصم غير مفعلة حالياً
-    const couponCode = text(data.couponCode, 40).toUpperCase();
-
-    if (couponCode) {
-      return errorResponse("كود الخصم غير متاح حالياً.");
+      return errorResponse("يرجى مراجعة موعد التوصيل والفترة المختارة.");
     }
 
     const notes = text(data.notes, 1000);
 
-    // الحسابات من أسعار المنتجات على الخادم
     const subtotal = round2(
       orderItems.reduce((sum, item) => sum + item.line_total, 0)
     );
 
     const discount = 0;
-    const shippingFee: number | null = null;
+    const shippingFee: number | null =
+      country === "السعودية" ? 30 : null;
+
     const codFee = 0;
     const totalBeforeShipping = round2(subtotal - discount + codFee);
 
@@ -259,10 +302,8 @@ export async function POST(request: Request) {
       0
     );
 
-    const paymentMethod =
-      payment === "تحويل بنكي" ? "bank_transfer" : "cod";
+    const paymentMethod = "bank_transfer";
 
-    // بصمة بيانات الطلب لمنع تكرار الطلبات المختلفة
     const requestFingerprint = {
       customerName,
       customerPhone,
@@ -296,20 +337,16 @@ export async function POST(request: Request) {
       .update(JSON.stringify(requestFingerprint))
       .digest("hex");
 
-    // رقم طلب جديد؛ عند التكرار نسترجع الرقم الأصلي
     const now = new Date();
+
     const dateStamp = [
       String(now.getFullYear()).slice(-2),
       String(now.getMonth() + 1).padStart(2, "0"),
       String(now.getDate()).padStart(2, "0"),
     ].join("");
 
-    const generatedOrderNumber = `HA-${dateStamp}-${randomInt(
-      100000,
-      1000000
-    )}`;
+    const generatedOrderNumber = `HA-${dateStamp}-${randomInt(1000, 9999)}`;
 
-    // حفظ الطلب والمنتجات داخل معاملة واحدة
     const { data: savedOrderId, error: databaseError } =
       await supabaseAdmin.rpc("create_order_with_items", {
         order_data: {
@@ -359,16 +396,11 @@ export async function POST(request: Request) {
       }
 
       return errorResponse(
-        "تعذر حفظ طلبك حالياً. لم يتم فتح واتساب، يرجى المحاولة مرة أخرى.",
+        "تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.",
         500
       );
     }
 
-    if (!savedOrderId) {
-      return errorResponse("تعذر التأكد من حفظ الطلب.", 500);
-    }
-
-    // استرجاع رقم الطلب الفعلي
     const { data: savedOrder, error: lookupError } = await supabaseAdmin
       .from("orders")
       .select("order_number")
@@ -376,22 +408,19 @@ export async function POST(request: Request) {
       .single();
 
     if (lookupError || !savedOrder?.order_number) {
-      console.error("Order lookup error:", lookupError);
-
       return errorResponse(
-        "تم حفظ الطلب، لكن تعذر تجهيز رسالة واتساب. يرجى التواصل معنا.",
+        "تم حفظ الطلب ولكن تعذر تجهيز الرقم المرجعي.",
         500
       );
     }
 
     const orderNumber = savedOrder.order_number;
 
-    // إنشاء رسالة واتساب
     const orderLines = orderItems
       .map(
         (item, index) =>
           `${index + 1}- ${item.product_name}
-الكمية: ${item.quantity}
+${item.variant ? `الخيارات: ${item.variant}\n` : ""}الكمية: ${item.quantity}
 سعر القطعة: ${item.unit_price} ريال
 الإجمالي: ${item.line_total} ريال`
       )
@@ -408,12 +437,13 @@ export async function POST(request: Request) {
 `
       : "";
 
-    const shippingLine =
-      shippingFee === null
-        ? "يحدد لاحقاً حسب المدينة والدولة"
-        : shippingFee === 0
-          ? "مجاني"
-          : `${shippingFee} ريال`;
+    const deliverySection = `
+موعد التوصيل: ${
+      deliveryMode === "scheduled"
+        ? `${deliveryDate} - ${deliverySlot}`
+        : "أقرب وقت ممكن"
+    }
+`;
 
     const orderMessage = `
 طلب جديد من متجر حكاية أنثى
@@ -431,8 +461,13 @@ ${orderLines}
 
 عدد القطع: ${itemsCount}
 قيمة المنتجات: ${subtotal} ريال
-الشحن: ${shippingLine}
-الإجمالي قبل الشحن: ${totalBeforeShipping} ريال
+الشحن: ${
+      shippingFee === null
+        ? "يحدد عبر الواتساب"
+        : `${shippingFee} ريال`
+    }
+الإجمالي قبل تأكيد الشحن: ${totalBeforeShipping} ريال
+طريقة الدفع: تحويل بنكي
 
 ------------------------
 بيانات العميلة
@@ -452,28 +487,15 @@ ${giftSection}
 العنوان بالتفصيل: ${address}
 ${shortAddress ? `العنوان الوطني المختصر: ${shortAddress}` : ""}
 ${mapLink ? `رابط الموقع: ${mapLink}` : ""}
-موعد التوصيل: ${
-      deliveryMode === "scheduled"
-        ? `${deliveryDate} - ${deliverySlot}`
-        : "أقرب وقت ممكن"
-    }
+${deliverySection}
+${notes ? `ملاحظات إضافية: ${notes}` : ""}
 
-------------------------
-طريقة الدفع
-------------------------
-
-${payment}
-
-ملاحظات إضافية:
-${notes || "لا توجد"}
-
-يرجى تأكيد توفر المنتجات وتكلفة الشحن وإرسال تفاصيل إتمام الطلب.
-
-حكاية أنثى - حكاية تهدى بحب.
+يرجى تأكيد استلام الطلب مع إرفاق إيصال التحويل البنكي.
 `.trim();
 
-    const whatsappUrl =
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(orderMessage)}`;
+    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+      orderMessage
+    )}`;
 
     return NextResponse.json({
       success: true,

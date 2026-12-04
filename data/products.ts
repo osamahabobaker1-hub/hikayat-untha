@@ -146,9 +146,105 @@ export const products: CatalogProduct[] = [
       "/products-optimized/coffee-box-4.webp",
       "/products-optimized/coffee-box-5.webp",
       "/products-optimized/coffee-box-6.webp",
+      "/products-optimized/coffee-box-8.webp",
       "/products-optimized/coffee-box-7-hand.webp",
     ]
   ),
+
+
+
+  // 🌙 منتجات رمضان الجديدة
+
+  // 1004 | سجادة صلاة التراويح
+  product(
+    1004,
+    "سجادة صلاة التراويح 🌙",
+    "عروض رمضان",
+    25,
+    `سجادة صلاة تراويح ثقيلة، متوفرة بخمسة ألوان مختلفة.
+
+    تشمل الهدية:
+    - سجادة صلاة ثقيلة.
+    - مسبحة تركية.
+    - كرت ختمة رمضان.
+    - فاصل قرآن.
+
+    مقاس الكيس: 18 × 25 × 35 سم.
+
+    يرجى اختيار لون السجادة قبل إضافة المنتج للسلة.`,
+    "عرض رمضان",
+    [
+      "/products-optimized/ramadan-prayer-rug-1.webp",
+      "/products-optimized/ramadan-prayer-rug-2.webp",
+      "/products-optimized/ramadan-prayer-rug-3.webp",
+      "/products-optimized/ramadan-prayer-rug-4.webp",
+      "/products-optimized/ramadan-prayer-rug-5.webp",
+    ]
+  ),
+
+  // 1005 | هدية استاندات مرايا رمضانية
+  product(
+    1005,
+    "هدية استاندات مرايا رمضانية 🌙",
+    "عروض رمضان",
+    29,
+    `هدية رمضانية أنيقة، متوفرة بعشرة أشكال مختلفة.
+
+    تحتوي الهدية على:
+    - استاند مرآة.
+    - بوكس خاص بالستاند.
+    - كيس بنفس الطبعة.
+    - كرت إهداء مجاني.
+
+    يرجى اختيار شكل الهدية من الأشكال العشرة.
+    يمكن كتابة اسم أو عبارة على كرت الإهداء.`,
+    "جديد",
+    [
+      "/products-optimized/ramadan-mirror-stand-1.webp",
+      "/products-optimized/ramadan-mirror-stand-2.webp",
+      "/products-optimized/ramadan-mirror-stand-3.webp",
+      "/products-optimized/ramadan-mirror-stand-4.webp",
+      "/products-optimized/ramadan-mirror-stand-5.webp",
+      "/products-optimized/ramadan-mirror-stand-6.webp",
+      "/products-optimized/ramadan-mirror-stand-7.webp",
+      "/products-optimized/ramadan-mirror-stand-8.webp",
+      "/products-optimized/ramadan-mirror-stand-9.webp",
+      "/products-optimized/ramadan-mirror-stand-10.webp",
+    ]
+  ),
+
+  // 1006 | كوستر قهوة
+  product(
+    1006,
+    "كوستر قهوة ☕",
+    "عروض رمضان",
+    10,
+    `كوستر قهوة بتصاميم وألوان رمضانية جميلة.
+
+    متوفر بستة ألوان مختلفة.
+    يرجى اختيار اللون قبل إضافة المنتج للسلة.`,
+    "جديد",
+    [
+      "/products-optimized/ramadan-coaster-1.webp",
+    ]
+  ),
+
+  // 1007 | فاصل قرآني
+  product(
+    1007,
+    "فاصل قرآني 3D أخضر 💚",
+    "عروض رمضان",
+    5,
+    `فاصل قرآني بتصميم ثلاثي الأبعاد 3D.
+    اللون: أخضر.
+    مناسب لشهر رمضان.`,
+    "جديد",
+    [
+      "/products-optimized/ramadan-quran-bookmark-1.webp",
+      "/products-optimized/ramadan-quran-bookmark-2.webp",
+    ]
+  ),
+
 
   // 1–6 | بكجات مواليد
 

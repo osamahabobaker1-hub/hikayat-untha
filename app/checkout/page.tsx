@@ -16,10 +16,16 @@ import {
 import { Price } from "@/components/SarSymbol";
 
 /* =====================================================================
-   إعدادات المتجر — عدّلي القيم هنا فقط
+   بيانات الحساب البنكي والواتساب
    ===================================================================== */
 
-const WHATSAPP_NUMBER = "966536643637";
+const BANK_DETAILS = {
+  bankName: "مصرف الراجحي",
+  accountName: "علي صالح عبود",
+  accountNumber: "201608010070941",
+  iban: "SA1480000201608010070941",
+  businessNumber: "4031279174",
+};
 
 const SHIPPING_BY_COUNTRY: Record<string, number | null> = {
   السعودية: 30,
@@ -29,11 +35,6 @@ const SHIPPING_BY_COUNTRY: Record<string, number | null> = {
   البحرين: null,
   عُمان: null,
 };
-
-const FREE_SHIPPING_THRESHOLD: number | null = null;
-const PRICES_INCLUDE_VAT = false;
-
-const COUPONS: Record<string, { type: "percent" | "fixed"; value: number }> = {};
 
 const DELIVERY_SLOTS = ["صباحاً", "عصراً", "مساءً"];
 
@@ -59,8 +60,6 @@ const MESSAGE_TEMPLATES = [
     text: "شكراً من القلب، هذه هدية صغيرة بحجم امتناني.",
   },
 ];
-
-/* ===================================================================== */
 
 const countries = [
   "السعودية",
@@ -114,17 +113,10 @@ const inputClass =
 
 function normalizePhone(phone: string, country: string) {
   const code = countryCodes[country] || "966";
-
   let digits = phone.replace(/\D/g, "");
 
-  if (digits.startsWith("00")) {
-    digits = digits.slice(2);
-  }
-
-  if (digits.startsWith(code)) {
-    digits = digits.slice(code.length);
-  }
-
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith(code)) digits = digits.slice(code.length);
   digits = digits.replace(/^0+/, "");
 
   return `+${code}${digits}`;
@@ -140,15 +132,9 @@ function isValidPhone(phone: string, country: string) {
   return digits.length >= 9 && digits.length <= 15;
 }
 
-function cleanText(value: string) {
-  return value
-    .trim()
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
-      String.fromCodePoint(parseInt(hex, 16))
-    )
-    .replace(/&#(\d+);/g, (_, number) =>
-      String.fromCodePoint(parseInt(number, 10))
-    );
+function isValidAnyPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 8 && digits.length <= 15;
 }
 
 function round2(value: number) {
@@ -159,19 +145,21 @@ function toISODate(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
+
   return `${year}-${month}-${day}`;
 }
 
-function makeOrderRef() {
-  const now = new Date();
-  const stamp = `${String(now.getFullYear()).slice(2)}${String(
-    now.getMonth() + 1
-  ).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
-  const random = Math.floor(1000 + Math.random() * 9000);
-  return `HA-${stamp}-${random}`;
-}
+function generateUUID() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
 
-/* ---------- مكونات صغيرة ---------- */
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 function Section({
   eyebrow,
@@ -188,8 +176,12 @@ function Section({
     <section className="rounded-3xl border border-[#EFE3E0] bg-white p-5 shadow-sm sm:p-8">
       <div className="mb-6">
         <span className="text-xs text-[#B78A62]">{eyebrow}</span>
-        <h2 className="mt-2 text-xl font-bold text-[#654D53]">{title}</h2>
-        {hint && <p className="mt-2 text-xs text-[#9B8587]">{hint}</p>}
+        <h2 className="mt-2 text-xl font-bold text-[#654D53]">
+          {title}
+        </h2>
+        {hint && (
+          <p className="mt-2 text-xs text-[#9B8587]">{hint}</p>
+        )}
       </div>
       {children}
     </section>
@@ -220,8 +212,12 @@ function Field({
         {label}
         {required && " *"}
       </label>
+
       {children}
-      {hint && <p className="mt-2 text-[10px] text-[#A28D8F]">{hint}</p>}
+
+      {hint && (
+        <p className="mt-2 text-[10px] text-[#A28D8F]">{hint}</p>
+      )}
     </div>
   );
 }
@@ -250,9 +246,14 @@ function Toggle({
       }`}
     >
       <span>
-        <span className="block text-sm font-bold text-[#795F66]">{label}</span>
+        <span className="block text-sm font-bold text-[#795F66]">
+          {label}
+        </span>
+
         {hint && (
-          <span className="mt-1 block text-xs text-[#9B8587]">{hint}</span>
+          <span className="mt-1 block text-xs text-[#9B8587]">
+            {hint}
+          </span>
         )}
       </span>
 
@@ -271,10 +272,8 @@ function Toggle({
   );
 }
 
-/* ---------- الصفحة ---------- */
-
 export default function CheckoutPage() {
-  const { cart, cartCount, cartTotal, isLoaded } = useCart();
+  const { cart, cartCount, cartTotal, isLoaded, clearCart } = useCart();
 
   // بيانات العميلة
   const [name, setName] = useState("");
@@ -295,35 +294,42 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState("");
   const [shortAddress, setShortAddress] = useState("");
   const [mapLink, setMapLink] = useState("");
+
   const [deliveryMode, setDeliveryMode] = useState<"asap" | "scheduled">(
     "asap"
   );
   const [deliveryDate, setDeliveryDate] = useState("");
   const [deliverySlot, setDeliverySlot] = useState(DELIVERY_SLOTS[0]);
 
-  // الدفع والخصم
-  const payment = "تحويل بنكي";
-  const [couponInput, setCouponInput] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
-  const [couponError, setCouponError] = useState("");
-
+  // النسخ والتحميل
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [notes, setNotes] = useState("");
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState("");
+
   const [submitted, setSubmitted] = useState<{
     ref: string;
     url: string;
+    totalAmount: number;
   } | null>(null);
 
   const errorRef = useRef<HTMLDivElement>(null);
+  const idempotencyKeyRef = useRef<string>("");
+
+  useEffect(() => {
+    idempotencyKeyRef.current = generateUUID();
+  }, []);
 
   useEffect(() => {
     if (error) {
-      errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      errorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
     }
   }, [error]);
 
-  // أقرب تاريخ توصيل (غداً)
   const [minDate, setMinDate] = useState("");
 
   useEffect(() => {
@@ -333,37 +339,15 @@ export default function CheckoutPage() {
   }, []);
 
   const isSaudi = country === "السعودية";
-  const hasCoupons = Object.keys(COUPONS).length > 0;
-
-  // الحسابات
-  const coupon = appliedCoupon ? COUPONS[appliedCoupon] : null;
-  const discount = coupon
-    ? Math.min(
-        cartTotal,
-        round2(
-          coupon.type === "percent"
-            ? (cartTotal * coupon.value) / 100
-            : coupon.value
-        )
-      )
-    : 0;
-
-  const afterDiscount = round2(cartTotal - discount);
-
-  const qualifiesFreeShipping =
-    FREE_SHIPPING_THRESHOLD !== null &&
-    afterDiscount >= FREE_SHIPPING_THRESHOLD;
-
   const baseShipping = SHIPPING_BY_COUNTRY[country] ?? null;
-  const shipping: number | null = qualifiesFreeShipping ? 0 : baseShipping;
+  const shipping: number | null = baseShipping;
+  const total = round2(cartTotal + (shipping ?? 0));
 
-  const total = round2(afterDiscount + (shipping ?? 0));
-  const shippingPending = shipping === null;
-
-  const freeShippingRemaining =
-    FREE_SHIPPING_THRESHOLD !== null && !qualifiesFreeShipping
-      ? round2(FREE_SHIPPING_THRESHOLD - afterDiscount)
-      : 0;
+  function copyToClipboard(text: string, fieldName: string) {
+    navigator.clipboard.writeText(text);
+    setCopiedField(fieldName);
+    setTimeout(() => setCopiedField(null), 2000);
+  }
 
   function handleCountryChange(value: string) {
     setCountry(value);
@@ -371,27 +355,7 @@ export default function CheckoutPage() {
     setCityOther("");
   }
 
-  function applyCoupon() {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-
-    if (!COUPONS[code]) {
-      setAppliedCoupon(null);
-      setCouponError("كود الخصم غير صحيح.");
-      return;
-    }
-
-    setAppliedCoupon(code);
-    setCouponError("");
-  }
-
-  function removeCoupon() {
-    setAppliedCoupon(null);
-    setCouponInput("");
-    setCouponError("");
-  }
-
-  function submitOrder(event: FormEvent<HTMLFormElement>) {
+  async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -422,7 +386,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      if (!isValidPhone(recipientPhone, country)) {
+      if (!isValidAnyPhone(recipientPhone)) {
         setError("رقم جوال المُهدى إليه غير صحيح.");
         return;
       }
@@ -459,132 +423,101 @@ export default function CheckoutPage() {
       return;
     }
 
-    const ref = makeOrderRef();
-    const customerPhone = normalizePhone(phone, country);
+    setIsSubmitting(true);
 
-    const orderItems = cart
-      .map((item, index) => {
-        const unitPrice = getCartItemUnitPrice(item);
-        const lineTotal = round2(unitPrice * item.quantity);
-        const isCoffeeBox = item.product.id === 1003;
+    try {
+      const normalizedCustomerPhone = normalizePhone(phone, country);
 
-        const optionsSection = isCoffeeBox
-          ? `
-اللون: ${item.options?.color || "غير محدد"}
-نوع عبوة القهوة: ${item.options?.coffeeContainer || "غير محدد"}
-كيس هدية: ${item.options?.giftBag ? "نعم (+3 ريال)" : "لا"}
-سعر البوكس الأساسي: ${item.product.price} ريال${
-              item.options?.giftBag ? "\nسعر كيس الهدية: 3 ريالات" : ""
-            }`
-          : "";
+      const normalizedRecipientPhone = isGift
+        ? normalizePhone(recipientPhone, country)
+        : "";
 
-        return `${index + 1}- ${item.product.name}
-الكمية: ${item.quantity}${optionsSection}
-سعر القطعة: ${unitPrice} ريال
-الإجمالي: ${lineTotal} ريال`;
-      })
-      .join("\n\n");
+      const apiPayload = {
+        name: name.trim(),
+        phone: normalizedCustomerPhone,
+        country,
+        city: finalCity.trim(),
+        district: district.trim(),
+        address: address.trim(),
+        isGift,
+        recipientName: isGift ? recipientName.trim() : "",
+        recipientPhone: isGift ? normalizedRecipientPhone : "",
+        hideSender: isGift && hideSender,
+        giftMessage: isGift ? giftMessage.trim() : "",
+        shortAddress: shortAddress.trim().toUpperCase(),
+        mapLink: mapLink.trim(),
+        deliveryMode,
+        deliveryDate: deliveryMode === "scheduled" ? deliveryDate : "",
+        deliverySlot: deliveryMode === "scheduled" ? deliverySlot : "",
+        payment: "تحويل بنكي",
+        notes: notes.trim(),
+        items: cart.map((item) => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+          options: item.options ?? {},
+        })),
+      };
 
-    const giftSection = isGift
-      ? `
-------------------------
-بيانات الإهداء
-------------------------
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
+        body: JSON.stringify(apiPayload),
+      });
 
-الطلب هدية: نعم
-المُهدى إليه: ${cleanText(recipientName)}
-جوال المُهدى إليه: ${normalizePhone(recipientPhone, country)}
-إخفاء اسم المُرسِلة: ${hideSender ? "نعم" : "لا"}
-رسالة الإهداء:
-${cleanText(giftMessage) || "بدون رسالة"}
-`
-      : "";
+      const rawText = await response.text();
 
-    const deliveryTime =
-      deliveryMode === "scheduled"
-        ? `${deliveryDate} - ${deliverySlot}`
-        : "أقرب وقت ممكن";
+      let resData: {
+        error?: string;
+        orderNumber?: string;
+        whatsappUrl?: string;
+      } = {};
 
-    const shippingLine = shippingPending
-      ? "يحدد عبر واتساب حسب الدولة"
-      : shipping === 0
-        ? "مجاني"
-        : `${shipping} ريال`;
+      if (rawText) {
+        try {
+          resData = JSON.parse(rawText);
+        } catch {
+          throw new Error(
+            `رد غير صالح من الخادم (رمز الحالة: ${response.status}).`
+          );
+        }
+      }
 
-    const orderMessage = `
-طلب جديد من متجر حكاية أنثى
-رقم الطلب: ${ref}
+      if (!response.ok) {
+        throw new Error(
+          resData.error ||
+            `تعذر حفظ الطلب حالياً (رمز الحالة: ${response.status}).`
+        );
+      }
 
-------------------------
-تفاصيل المنتجات
-------------------------
+      if (!resData.orderNumber || !resData.whatsappUrl) {
+        throw new Error(
+          "استجابة الخادم ناقصة ولم تتضمن رقم الطلب أو رابط الواتساب."
+        );
+      }
 
-${orderItems}
+      clearCart();
 
-------------------------
-ملخص الحساب
-------------------------
+      setSubmitted({
+        ref: resData.orderNumber,
+        url: resData.whatsappUrl,
+        totalAmount: total,
+      });
 
-عدد القطع: ${cartCount}
-قيمة المنتجات: ${cartTotal} ريال${
-      discount > 0
-        ? `
-كود الخصم (${appliedCoupon}): -${discount} ريال`
-        : ""
+      window.open(resData.whatsappUrl, "_blank", "noopener,noreferrer");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "تعذر إكمال طلبك حالياً. يرجى المحاولة مرة أخرى.";
+
+      setError(msg);
+    } finally {
+      setIsSubmitting(false);
     }
-الشحن: ${shippingLine}
-${shippingPending ? "الإجمالي قبل الشحن" : "الإجمالي"}: ${total} ريال
-
-------------------------
-بيانات العميلة
-------------------------
-
-الاسم: ${cleanText(name)}
-رقم الهاتف: ${customerPhone}
-${giftSection}
-------------------------
-بيانات التوصيل
-------------------------
-
-الدولة: ${country}
-المدينة: ${cleanText(finalCity)}
-الحي: ${cleanText(district)}
-العنوان بالتفصيل: ${cleanText(address)}${
-      shortAddress.trim()
-        ? `
-العنوان الوطني المختصر: ${shortAddress.trim().toUpperCase()}`
-        : ""
-    }${
-      mapLink.trim()
-        ? `
-رابط الموقع: ${mapLink.trim()}`
-        : ""
-    }
-موعد التوصيل: ${deliveryTime}
-
-------------------------
-طريقة الدفع
-------------------------
-
-${payment}
-
-ملاحظات إضافية:
-${cleanText(notes) || "لا توجد"}
-
-------------------------
-
-يرجى تأكيد توفر المنتجات وتكلفة الشحن وإرسال تفاصيل إتمام الطلب.
-
-حكاية أنثى - حكاية تهدى بحب.
-`.trim();
-
-    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-      orderMessage
-    )}`;
-
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-    setSubmitted({ ref, url: whatsappUrl });
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   if (!isLoaded) {
@@ -602,20 +535,38 @@ ${cleanText(notes) || "لا توجد"}
           <span className="text-4xl text-[#C58B9C]">♡</span>
 
           <h1 className="mt-4 text-2xl font-bold text-[#654D53]">
-            طلبك جاهز للإرسال
+            تم تسجيل طلبك بنجاح!
           </h1>
 
           <p className="mt-4 text-sm leading-7 text-[#8D7C7F]">
-            فتحنا لك واتساب برسالة جاهزة بتفاصيل طلبك. اضغطي{" "}
-            <span className="font-bold text-[#795F66]">إرسال</span> داخل واتساب
-            ليصلنا الطلب. لا يكتمل الطلب إلا بعد وصول رسالتك.
+            فتحنا لك محادثة الواتساب. يرجى إرسال تفاصيل الطلب مع{" "}
+            <span className="font-bold text-[#795F66]">
+              صورة إيصال التحويل
+            </span>{" "}
+            ليبدأ التجهيز مباشرة.
           </p>
 
-          <div className="mt-6 rounded-2xl bg-[#FBF7F3] p-4">
-            <p className="text-xs text-[#9B8587]">رقم طلبك</p>
-            <p dir="ltr" className="mt-1 text-lg font-bold text-[#B9788C]">
-              {submitted.ref}
-            </p>
+          <div className="mt-6 space-y-2 rounded-2xl border border-[#E8D6D9] bg-[#FBF7F3] p-4 text-right text-xs">
+            <div className="flex justify-between">
+              <span className="text-[#9B8587]">رقم الطلب:</span>
+              <span dir="ltr" className="font-bold text-[#B9788C]">
+                {submitted.ref}
+              </span>
+            </div>
+
+            <div className="flex justify-between">
+              <span className="text-[#9B8587]">المبلغ المطلوب:</span>
+              <span className="font-bold text-[#654D53]">
+                <Price amount={submitted.totalAmount} size={13} />
+              </span>
+            </div>
+
+            <div className="flex justify-between border-t border-dashed border-[#E8D6D9] pt-2">
+              <span className="text-[#9B8587]">طريقة الدفع:</span>
+              <span className="font-medium text-[#795F66]">
+                تحويل بنكي ({BANK_DETAILS.bankName})
+              </span>
+            </div>
           </div>
 
           <a
@@ -624,7 +575,7 @@ ${cleanText(notes) || "لا توجد"}
             rel="noopener noreferrer"
             className="mt-6 block rounded-xl bg-[#B9788C] py-4 text-sm font-bold text-white shadow-lg shadow-[#B9788C]/20 transition hover:bg-[#A7667C]"
           >
-            لم يفتح واتساب؟ افتحيه من هنا
+            الانتقال للواتساب لإرسال الإيصال ←
           </a>
 
           <Link
@@ -643,12 +594,15 @@ ${cleanText(notes) || "لا توجد"}
       <main className="flex min-h-screen items-center justify-center bg-[#FBF7F3] px-5 text-center">
         <div className="max-w-md rounded-3xl bg-white p-10 shadow-sm">
           <span className="text-5xl">🛍️</span>
+
           <h1 className="mt-5 text-2xl font-bold text-[#654D53]">
             سلتك فارغة
           </h1>
+
           <p className="mt-3 text-sm leading-7 text-[#9B8587]">
             اختاري هداياك أولاً، ثم عودي لإتمام طلبك.
           </p>
+
           <Link
             href="/#products"
             className="mt-7 inline-block rounded-full bg-[#B9788C] px-8 py-3 text-sm font-semibold text-white"
@@ -680,34 +634,17 @@ ${cleanText(notes) || "لا توجد"}
           <p className="mt-3 text-sm text-[#9B8587]">
             بقيت خطوات بسيطة لتصل هديتك إلى من تحبين
           </p>
-
-          <div className="mx-auto mt-8 flex max-w-md items-center justify-center gap-3">
-            <div className="flex items-center gap-2 text-xs text-[#B9788C]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#B9788C] text-white">
-                ✓
-              </span>
-              السلة
-            </div>
-
-            <div className="h-px w-12 bg-[#D9B8C1]" />
-
-            <div className="flex items-center gap-2 text-xs font-bold text-[#B9788C]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F5DDE3]">
-                2
-              </span>
-              بيانات الطلب
-            </div>
-
-            <div className="h-px w-12 bg-[#E8D6D9]" />
-
-            <div className="flex items-center gap-2 text-xs text-[#B9AAAB]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F0EAE8]">
-                3
-              </span>
-              التأكيد
-            </div>
-          </div>
         </div>
+
+        {error && (
+          <div
+            ref={errorRef}
+            role="alert"
+            className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700"
+          >
+            {error}
+          </div>
+        )}
 
         <form
           onSubmit={submitOrder}
@@ -733,7 +670,6 @@ ${cleanText(notes) || "لا توجد"}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="اكتبي اسمك الكامل"
-                    autoComplete="name"
                     className={inputClass}
                   />
                 </Field>
@@ -756,7 +692,6 @@ ${cleanText(notes) || "لا توجد"}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="05XXXXXXXX"
-                    autoComplete="tel"
                     className={`${inputClass} text-left`}
                   />
                 </Field>
@@ -846,12 +781,6 @@ ${cleanText(notes) || "لا توجد"}
                       placeholder="اكتبي رسالتك أو اختاري مناسبة من الأعلى"
                       className={`${inputClass} resize-y`}
                     />
-                    <p
-                      className="mt-2 text-left text-[10px] text-[#A28D8F]"
-                      dir="ltr"
-                    >
-                      {giftMessage.length}/250
-                    </p>
                   </div>
                 </div>
               )}
@@ -861,11 +790,7 @@ ${cleanText(notes) || "لا توجد"}
             <Section
               eyebrow="DELIVERY"
               title={isGift ? "عنوان المُهدى إليه" : "عنوان التوصيل"}
-              hint={
-                isSaudi
-                  ? `الشحن لجميع مناطق المملكة بـ ${SHIPPING_BY_COUNTRY["السعودية"]} ريالاً. كلما كان العنوان أدق، وصلت الهدية أسرع.`
-                  : "تكلفة الشحن إلى دول الخليج تُحدد معكِ عبر واتساب. كلما كان العنوان أدق، وصلت الهدية أسرع."
-              }
+              hint="اختر عنوان التوصيل بدقة لضمان سرعة الوصول."
             >
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field id="country" label="الدولة" required>
@@ -894,11 +819,13 @@ ${cleanText(notes) || "لا توجد"}
                       className={inputClass}
                     >
                       <option value="">اختاري المدينة</option>
+
                       {SAUDI_CITIES.map((item) => (
                         <option key={item} value={item}>
                           {item}
                         </option>
                       ))}
+
                       <option value={OTHER_CITY}>{OTHER_CITY}</option>
                     </select>
                   ) : (
@@ -984,8 +911,8 @@ ${cleanText(notes) || "لا توجد"}
 
                 <Field
                   id="mapLink"
-                  label="رابط الموقع على الخريطة (اختياري)"
-                  hint="الصقي رابط الموقع من خرائط قوقل."
+                  label="رابط الموقع (اختياري)"
+                  hint="رابط الخريطة من خرائط قوقل"
                   className={isSaudi ? "" : "sm:col-span-2"}
                 >
                   <input
@@ -1011,7 +938,7 @@ ${cleanText(notes) || "لا توجد"}
                     {
                       value: "asap",
                       title: "أقرب وقت ممكن",
-                      desc: "نرتب التوصيل بعد تأكيد الطلب.",
+                      desc: "نرتب التوصيل بعد تأكيد التحويل.",
                     },
                     {
                       value: "scheduled",
@@ -1039,10 +966,12 @@ ${cleanText(notes) || "لا توجد"}
                         }
                         className="mt-1 accent-[#B9788C]"
                       />
+
                       <span>
                         <span className="block text-sm font-bold text-[#795F66]">
                           {option.title}
                         </span>
+
                         <span className="mt-1 block text-xs text-[#9B8587]">
                           {option.desc}
                         </span>
@@ -1053,11 +982,7 @@ ${cleanText(notes) || "لا توجد"}
 
                 {deliveryMode === "scheduled" && (
                   <div className="mt-4 grid gap-5 sm:grid-cols-2">
-                    <Field
-                      id="deliveryDate"
-                      label="تاريخ التوصيل"
-                      required
-                    >
+                    <Field id="deliveryDate" label="تاريخ التوصيل" required>
                       <input
                         id="deliveryDate"
                         type="date"
@@ -1084,121 +1009,174 @@ ${cleanText(notes) || "لا توجد"}
                     </Field>
                   </div>
                 )}
-
-                {deliveryMode === "scheduled" && (
-                  <p className="mt-3 text-[11px] leading-6 text-[#A28D8F]">
-                    الموعد يتأكد بعد مراجعتنا للطلب وتوفر المنتجات.
-                  </p>
-                )}
               </div>
             </Section>
 
-            {/* الدفع */}
+            {/* تفاصيل التحويل البنكي */}
             <Section
-              eyebrow="PAYMENT METHOD"
-              title="طريقة الدفع"
-              hint="طريقة الدفع المتاحة حالياً."
+              eyebrow="PAYMENT DETAILS"
+              title="تفاصيل الحساب البنكي للتحويل"
+              hint="يرجى تحويل المبلغ الإجمالي إلى الحساب أدناه لتأكيد الطلب."
             >
-              <div className="flex items-center gap-4 rounded-2xl border border-[#C58B9C] bg-[#FDF6F8] p-4">
-                <span className="text-2xl">🏦</span>
+              <div className="rounded-2xl border border-[#E8D6D9] bg-[#FFF9FA] p-5">
+                <div className="mb-4 rounded-xl border border-[#E8D6D9] bg-white p-3 text-xs leading-7 text-[#A66F82]">
+                  تنويه: يعتمد الموقع حاليًا على التحويل البنكي كوسيلة دفع
+                  مؤقتة، وسيتم توفير وسائل دفع إلكترونية أخرى قريبًا.
+                </div>
 
-                <span className="flex-1">
-                  <span className="block text-sm font-bold text-[#795F66]">
-                    تحويل بنكي
+                <div className="flex items-center justify-between border-b border-[#F7EBEF] pb-3">
+                  <span className="text-xs font-bold text-[#795F66]">
+                    اسم البنك:
                   </span>
-                  <span className="mt-1 block text-xs text-[#9B8587]">
-                    ستصلك تفاصيل التحويل عبر واتساب.
+
+                  <span className="text-sm font-bold text-[#B9788C]">
+                    {BANK_DETAILS.bankName}
                   </span>
+                </div>
+
+                <div className="mt-3 space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8D7C7F]">
+                      اسم المستفيد:
+                    </span>
+
+                    <span className="font-bold text-[#654D53]">
+                      {BANK_DETAILS.accountName}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[#F7EBEF] pt-2">
+                    <div>
+                      <span className="block text-[#8D7C7F]">
+                        رقم الحساب:
+                      </span>
+
+                      <span
+                        className="font-mono text-xs font-bold text-[#654D53]"
+                        dir="ltr"
+                      >
+                        {BANK_DETAILS.accountNumber}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyToClipboard(
+                          BANK_DETAILS.accountNumber,
+                          "account"
+                        )
+                      }
+                      className="rounded-lg bg-[#F5DDE3] px-3 py-1.5 text-[11px] font-semibold text-[#A96F80] hover:bg-[#E8C2CC]"
+                    >
+                      {copiedField === "account"
+                        ? "✓ تم النسخ"
+                        : "نسخ الرقم"}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[#F7EBEF] pt-2">
+                    <div>
+                      <span className="block text-[#8D7C7F]">
+                        الآيبان (IBAN):
+                      </span>
+
+                      <span
+                        className="font-mono text-xs font-bold text-[#654D53]"
+                        dir="ltr"
+                      >
+                        {BANK_DETAILS.iban}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyToClipboard(BANK_DETAILS.iban, "iban")
+                      }
+                      className="rounded-lg bg-[#F5DDE3] px-3 py-1.5 text-[11px] font-semibold text-[#A96F80] hover:bg-[#E8C2CC]"
+                    >
+                      {copiedField === "iban"
+                        ? "✓ تم النسخ"
+                        : "نسخ الآيبان"}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[#F7EBEF] pt-2">
+                    <span className="text-[#8D7C7F]">
+                      رقم المؤسسة / السجل التجاري:
+                    </span>
+
+                    <span
+                      className="font-mono font-bold text-[#654D53]"
+                      dir="ltr"
+                    >
+                      {BANK_DETAILS.businessNumber}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </Section>
+
+            {/* ملاحظات والموافقة */}
+            <div className="space-y-4 rounded-3xl border border-[#EFE3E0] bg-white p-6 shadow-sm">
+              <Field id="notes" label="ملاحظات إضافية (اختياري)">
+                <textarea
+                  id="notes"
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="أي ملاحظات تخص التوصيل أو الطلب..."
+                  className={inputClass}
+                />
+              </Field>
+
+              <label className="flex cursor-pointer items-start gap-3 text-xs text-[#795F66]">
+                <input
+                  type="checkbox"
+                  required
+                  checked={agree}
+                  onChange={(e) => setAgree(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-[#B9788C]"
+                />
+
+                <span>
+                  أوافق على سياسة الاستبدال والاسترجاع، وأتعهد بتحويل المبلغ
+                  وإرسال الإشعار عبر الواتساب لتأكيد التجهيز. *
                 </span>
-
-                <span className="text-[#B9788C]">✓</span>
-              </div>
-
-              <div className="mt-5 rounded-xl bg-[#FBF7F3] p-4 text-xs leading-7 text-[#947F83]">
-                ♡ لن يتم طلب أي بيانات بنكية هنا. ستتواصل معكِ حكاية أنثى
-                لتأكيد تفاصيل الدفع والشحن بعد إرسال الطلب.
-              </div>
-            </Section>
-
-            {/* ملاحظات */}
-            <Section
-              eyebrow="NOTES"
-              title="ملاحظات إضافية"
-              hint="إذا حابة تضيفي كرت رمضاني، اكتبي الاسم والتفاصيل هنا."
-            >
-              <textarea
-                id="notes"
-                aria-label="ملاحظات إضافية"
-                rows={3}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="اكتبي الاسم المطلوب على الكرت وأي تفاصيل إضافية (اختياري)"
-                className={`${inputClass} resize-y`}
-              />
-            </Section>
+              </label>
+            </div>
           </div>
 
-          {/* ملخص الطلب */}
-          <aside className="h-fit rounded-3xl border border-[#EFE3E0] bg-white p-5 shadow-sm sm:p-7 lg:sticky lg:top-24">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="text-xs text-[#B78A62]">YOUR ORDER</span>
-                <h2 className="mt-2 text-xl font-bold text-[#654D53]">
-                  ملخص طلبك
-                </h2>
-              </div>
+          {/* الملخص الجانبي */}
+          <div className="sticky top-6 space-y-5 rounded-3xl border border-[#EFE3E0] bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-[#654D53]">
+              ملخص الحساب ({cartCount})
+            </h2>
 
-              <Link
-                href="/cart"
-                className="mt-1 text-xs text-[#A96F80] transition hover:text-[#795F66]"
-              >
-                تعديل السلة
-              </Link>
-            </div>
-
-            <div className="mt-6 space-y-4">
+            <div className="max-h-60 divide-y divide-[#F7EBEF] overflow-y-auto text-xs">
               {cart.map((item) => {
                 const unitPrice = getCartItemUnitPrice(item);
-                const isCoffeeBox = item.product.id === 1003;
 
                 return (
                   <div
                     key={item.itemKey}
-                    className="flex items-start gap-3"
+                    className="flex justify-between py-2.5"
                   >
-                    <img
-                      src={item.product.image}
-                      alt={item.product.name}
-                      className="h-16 w-16 rounded-xl object-cover"
-                    />
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-[#795F66]">
+                    <div>
+                      <p className="font-semibold text-[#654D53]">
                         {item.product.name}
                       </p>
 
-                      <p className="mt-1 text-[10px] text-[#A28D8F]">
+                      <p className="text-[11px] text-[#9B8587]">
                         الكمية: {item.quantity}
                       </p>
-
-                      {isCoffeeBox && (
-                        <div className="mt-2 space-y-1 text-[10px] text-[#A96F80]">
-                          <p>اللون: {item.options?.color || "غير محدد"}</p>
-                          <p>
-                            العبوة: {item.options?.coffeeContainer || "غير محددة"}
-                          </p>
-                          <p>
-                            كيس الهدية:{" "}
-                            {item.options?.giftBag ? "نعم (+3 ريال)" : "لا"}
-                          </p>
-                        </div>
-                      )}
                     </div>
 
-                    <span className="shrink-0 text-xs font-bold text-[#B9788C]">
+                    <span className="font-bold text-[#B9788C]">
                       <Price
                         amount={unitPrice * item.quantity}
-                        size={12}
+                        size={13}
                       />
                     </span>
                   </div>
@@ -1206,175 +1184,42 @@ ${cleanText(notes) || "لا توجد"}
               })}
             </div>
 
-            {hasCoupons && (
-              <>
-                <div className="my-6 border-t border-dashed border-[#E8D6D9]" />
+            <div className="space-y-2 border-t border-[#EDE2DE] pt-4 text-xs">
+              <div className="flex justify-between text-[#8D7C7F]">
+                <span>قيمة المنتجات:</span>
+                <Price amount={cartTotal} size={13} />
+              </div>
 
-                {appliedCoupon ? (
-                  <div className="flex items-center justify-between rounded-xl bg-[#F1F7F2] px-4 py-3 text-xs text-[#4F7A5B]">
-                    <span>تم تطبيق الكود {appliedCoupon}</span>
-                    <button
-                      type="button"
-                      onClick={removeCoupon}
-                      className="underline"
-                    >
-                      إزالة
-                    </button>
-                  </div>
-                ) : (
-                  <div>
-                    <label
-                      htmlFor="coupon"
-                      className="mb-2 block text-xs font-semibold text-[#795F66]"
-                    >
-                      لديك كود خصم؟
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        id="coupon"
-                        dir="ltr"
-                        value={couponInput}
-                        onChange={(e) => setCouponInput(e.target.value)}
-                        placeholder="CODE"
-                        className={`${inputClass} text-left uppercase`}
-                      />
-                      <button
-                        type="button"
-                        onClick={applyCoupon}
-                        className="shrink-0 rounded-xl bg-[#F5DDE3] px-5 text-xs font-semibold text-[#9E6879] transition hover:bg-[#B9788C] hover:text-white"
-                      >
-                        تطبيق
-                      </button>
-                    </div>
-                    {couponError && (
-                      <p className="mt-2 text-[11px] text-red-600">
-                        {couponError}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
+              <div className="flex justify-between text-[#8D7C7F]">
+                <span>الشحن:</span>
 
-            <div className="my-6 border-t border-dashed border-[#E8D6D9]" />
-
-            <div className="flex justify-between text-sm text-[#8D7C7F]">
-              <span>عدد القطع</span>
-              <span>{cartCount}</span>
-            </div>
-
-            <div className="mt-4 flex justify-between text-sm text-[#8D7C7F]">
-              <span>قيمة المنتجات</span>
-              <Price amount={cartTotal} size={13} />
-            </div>
-
-            {discount > 0 && (
-              <div className="mt-4 flex justify-between text-sm text-[#4F7A5B]">
-                <span>الخصم</span>
                 <span>
-                  - <Price amount={discount} size={13} />
+                  {shipping === null
+                    ? "يحدد عبر الواتساب"
+                    : `${shipping} ريال`}
                 </span>
               </div>
-            )}
 
-            <div className="mt-4 flex justify-between text-sm text-[#8D7C7F]">
-              <span>الشحن</span>
-              {shipping === null ? (
-                <span>يُحدد عبر واتساب</span>
-              ) : shipping === 0 ? (
-                <span className="text-[#4F7A5B]">مجاني</span>
-              ) : (
-                <Price amount={shipping} size={13} />
-              )}
-            </div>
+              <div className="flex justify-between border-t border-[#EDE2DE] pt-3 text-sm font-bold text-[#654D53]">
+                <span>الإجمالي المستحق:</span>
 
-            {FREE_SHIPPING_THRESHOLD !== null && (
-              <div className="mt-5 rounded-xl bg-[#FBF7F3] p-3">
-                <p className="text-[11px] leading-6 text-[#947F83]">
-                  {qualifiesFreeShipping ? (
-                    "حصلتِ على شحن مجاني ♡"
-                  ) : (
-                    <>
-                      أضيفي{" "}
-                      <Price amount={freeShippingRemaining} size={11} />{" "}
-                      للحصول على شحن مجاني
-                    </>
-                  )}
-                </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#EFE3E0]">
-                  <div
-                    className="h-full rounded-full bg-[#B9788C] transition-all"
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        (afterDiscount / FREE_SHIPPING_THRESHOLD) * 100
-                      )}%`,
-                    }}
-                  />
-                </div>
+                <span className="text-[#B9788C]">
+                  <Price amount={total} size={16} />
+                </span>
               </div>
-            )}
-
-            <div className="my-6 border-t border-dashed border-[#E8D6D9]" />
-
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-[#654D53]">
-                {shippingPending ? "المجموع قبل الشحن" : "المجموع"}
-              </span>
-              <span className="text-lg font-bold text-[#B9788C]">
-                <Price amount={total} size={17} />
-              </span>
             </div>
-
-            <p className="mt-4 text-[10px] leading-6 text-[#A28D8F]">
-              {shippingPending
-                ? "تكلفة الشحن إلى دول الخليج تُحدد معكِ عبر واتساب قبل اعتماد الطلب، والمبلغ أعلاه لا يشمل الشحن."
-                : "سيتم تأكيد الطلب والمبلغ النهائي معكِ عبر واتساب."}
-              {PRICES_INCLUDE_VAT &&
-                " الأسعار شاملة ضريبة القيمة المضافة (15%)."}
-            </p>
-
-            <label className="mt-5 flex cursor-pointer items-start gap-3 text-xs leading-6 text-[#795F66]">
-              <input
-                type="checkbox"
-                checked={agree}
-                onChange={(e) => setAgree(e.target.checked)}
-                className="mt-1 accent-[#B9788C]"
-              />
-              <span>
-                أوافق على الشروط والأحكام وسياسة الاستبدال والاسترجاع.
-              </span>
-            </label>
-
-            {error && (
-              <div
-                ref={errorRef}
-                role="alert"
-                className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-6 text-red-600"
-              >
-                {error}
-              </div>
-            )}
 
             <button
               type="submit"
-              className="mt-6 w-full rounded-xl bg-[#B9788C] py-4 text-sm font-bold text-white shadow-lg shadow-[#B9788C]/20 transition hover:-translate-y-0.5 hover:bg-[#A7667C] active:scale-[0.98]"
+              disabled={isSubmitting}
+              className="w-full rounded-xl bg-[#B9788C] py-4 text-xs font-bold text-white shadow-lg transition hover:bg-[#A7667C] disabled:opacity-50"
             >
-              إرسال الطلب عبر واتساب ♡
+              {isSubmitting
+                ? "جارٍ تسجيل طلبك..."
+                : "تأكيد الطلب بالتحويل البنكي ←"}
             </button>
-
-            <p className="mt-4 text-center text-[10px] leading-6 text-[#A28D8F]">
-              سيُفتح واتساب برسالة جاهزة بتفاصيل طلبك، ولا يكتمل الطلب إلا بعد
-              إرسالها.
-            </p>
-          </aside>
+          </div>
         </form>
-
-        <div className="mt-10 text-center">
-          <p className="text-xs text-[#A28D8F]">
-            حكاية أنثى · حكاية تُهدى بحب ♡
-          </p>
-        </div>
       </div>
     </main>
   );

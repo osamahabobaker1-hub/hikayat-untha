@@ -67,7 +67,14 @@ export default function CartPage() {
             <section className="space-y-4">
               {cart.map((item) => {
                 const unitPrice = getCartItemUnitPrice(item);
-                const isCoffeeBox = item.product.id === 1003;
+                const options = item.options;
+
+                const hasOptions =
+                  !!options?.color ||
+                  !!options?.coffeeContainer ||
+                  !!options?.giftBag ||
+                  !!options?.shape ||
+                  !!options?.giftCardText;
 
                 return (
                   <article
@@ -90,17 +97,33 @@ export default function CartPage() {
                           {item.product.name}
                         </h2>
 
-                        {isCoffeeBox && (
-                          <div className="mt-2 space-y-1 text-xs text-[#8D7C7F]">
-                            <p>
-                              اللون: {item.options?.color || "غير محدد"}
-                            </p>
-                            <p>
-                              عبوة القهوة: {item.options?.coffeeContainer || "غير محددة"}
-                            </p>
-                            <p>
-                              كيس هدية: {item.options?.giftBag ? "نعم (+3 ريال)" : "لا"}
-                            </p>
+                        {hasOptions && (
+                          <div className="mt-2 space-y-1 text-xs leading-6 text-[#8D7C7F]">
+                            {options?.color && (
+                              <p>اللون: {options.color}</p>
+                            )}
+
+                            {options?.coffeeContainer && (
+                              <p>
+                                عبوة القهوة: {options.coffeeContainer}
+                              </p>
+                            )}
+
+                            {options?.giftBag && (
+                              <p>كيس هدية: نعم (+3 ريالات)</p>
+                            )}
+
+                            {options?.shape && (
+                              <p className="font-semibold text-[#A96F80]">
+                                الشكل المختار: {options.shape}
+                              </p>
+                            )}
+
+                            {options?.giftCardText && (
+                              <p className="break-words">
+                                عبارة كرت الإهداء: {options.giftCardText}
+                              </p>
+                            )}
                           </div>
                         )}
 
@@ -111,7 +134,7 @@ export default function CartPage() {
                           </span>
                         </div>
 
-                        {item.options?.giftBag && (
+                        {options?.giftBag && (
                           <p className="mt-1 text-[10px] text-[#A96F80]">
                             السعر يشمل 3 ريالات لكيس الهدية
                           </p>

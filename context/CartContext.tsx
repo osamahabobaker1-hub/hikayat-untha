@@ -24,6 +24,8 @@ export type ProductOptions = {
   color?: string;
   coffeeContainer?: string;
   giftBag?: boolean;
+  shape?: string;
+  giftCardText?: string;
 };
 
 export type CartItem = {
@@ -86,12 +88,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart, isLoaded]);
 
   function addToCart(product: Product, options?: ProductOptions) {
-    const itemKey = [
+    const itemKey = JSON.stringify([
       product.id,
       options?.color ?? "",
       options?.coffeeContainer ?? "",
       options?.giftBag ? "bag" : "no-bag",
-    ].join("::");
+      options?.shape ?? "",
+      options?.giftCardText?.trim() ?? "",
+    ]);
 
     setCart((current) => {
       const existing = current.find((item) => item.itemKey === itemKey);
