@@ -1,5 +1,7 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { products } from "@/data/products";
 import { Price } from "@/components/SarSymbol";
@@ -10,9 +12,10 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
-const findProduct = (id: string) => products.find((p) => String(p.id) === id);
+const findProduct = (id: string) =>
+  products.find((p) => String(p.id) === id);
 
-// توليد صفحات المنتجات مسبقًا (كلها بيانات ثابتة من products.ts)
+// توليد صفحات المنتجات مسبقًا
 export function generateStaticParams() {
   return products.map((p) => ({ id: String(p.id) }));
 }
@@ -20,6 +23,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const product = findProduct(id);
+
   if (!product) return { title: "المنتج غير موجود" };
 
   return {
@@ -28,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params }: Props) {
+async function ProductContent({ params }: Props) {
   const { id } = await params;
   const product = findProduct(id);
 
@@ -38,7 +42,6 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <main className="min-h-screen bg-[#FBF7F3] text-[#45363A]">
-      {/* الشريط العلوي */}
       <header className="border-b border-[#EDE2DE] bg-[#FBF7F3]/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 lg:px-10">
           <Link href="/" className="flex flex-col">
@@ -68,12 +71,15 @@ export default async function ProductPage({ params }: Props) {
         </Link>
 
         <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
-          {/* الصور */}
-          <ProductGallery images={product.images} name={product.name} />
+          <ProductGallery
+            images={product.images}
+            name={product.name}
+          />
 
-          {/* التفاصيل */}
           <section className="self-start">
-            <p className="text-xs text-[#B78A62]">{product.category}</p>
+            <p className="text-xs text-[#B78A62]">
+              {product.category}
+            </p>
 
             <h1 className="mt-2 text-2xl font-bold leading-[1.5] text-[#654D53] sm:text-3xl">
               {product.name}
@@ -115,5 +121,19 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function ProductPage({ params }: Props) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#FBF7F3] p-6 text-center text-[#8E6D75]">
+          جارٍ تحميل المنتج...
+        </main>
+      }
+    >
+      <ProductContent params={params} />
+    </Suspense>
   );
 }

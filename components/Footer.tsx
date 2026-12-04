@@ -1,5 +1,6 @@
 
 const policies = [
+  { label: "تتبع طلبك", href: "/track" },
   { label: "سياسة الخصوصية", href: "/policies/privacy" },
   { label: "سياسة الاستبدال والاسترجاع", href: "/policies/returns" },
   { label: "سياسة الشحن والتوصيل", href: "/policies/shipping" },
