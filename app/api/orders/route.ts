@@ -26,6 +26,25 @@ const COASTER_ID = 1006;
 const COFFEE_COLORS = ["وردي", "موفي", "عودي", "أخضر", "أزرق"];
 const COFFEE_CONTAINERS = ["علبة زجاجية", "ظرف أبيض"];
 
+const PRAYER_RUG_COLORS = [
+  "أزرق",
+  "عودي",
+  "موفي",
+  "وردي",
+  "أحمر",
+  "سماوي",
+  "بني",
+];
+
+const COASTER_COLORS = [
+  "أحمر",
+  "أزرق",
+  "وردي",
+  "أخضر",
+  "أبيض",
+  "أسود",
+];
+
 function text(value: unknown, maxLength = 500): string {
   if (typeof value !== "string") return "";
   return value
@@ -174,12 +193,7 @@ export async function POST(request: Request) {
 
       // سجادة صلاة التراويح - 1004
       if (productId === PRAYER_RUG_ID) {
-        const validColors = Array.from(
-          { length: 5 },
-          (_, index) => `اللون ${index + 1}`
-        );
-
-        if (!validColors.includes(color)) {
+        if (!PRAYER_RUG_COLORS.includes(color)) {
           return errorResponse("يرجى اختيار لون صحيح لسجادة الصلاة.");
         }
 
@@ -209,12 +223,7 @@ export async function POST(request: Request) {
 
       // كوستر القهوة - 1006
       if (productId === COASTER_ID) {
-        const validColors = Array.from(
-          { length: 6 },
-          (_, index) => `اللون ${index + 1}`
-        );
-
-        if (!validColors.includes(color)) {
+        if (!COASTER_COLORS.includes(color)) {
           return errorResponse("يرجى اختيار لون صحيح للكوستر.");
         }
 
