@@ -547,11 +547,21 @@ export default function CheckoutPage() {
           </p>
 
           <div className="mt-6 space-y-2 rounded-2xl border border-[#E8D6D9] bg-[#FBF7F3] p-4 text-right text-xs">
-            <div className="flex justify-between">
-              <span className="text-[#9B8587]">رقم الطلب:</span>
-              <span dir="ltr" className="font-bold text-[#B9788C]">
-                {submitted.ref}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                   <span className="text-[#9B8587]">رقم الطلب:</span>
+
+                      <div className="flex items-center gap-3">
+                        <span dir="ltr" className="font-bold text-[#B9788C]">
+                      {submitted.ref}
+                     </span>
+
+                      <Link
+                      href="/track"
+                      className="rounded-lg bg-[#F5DDE3] px-3 py-2 text-[11px] font-bold text-[#A96F80] transition hover:bg-[#E8C2CC]"
+                    >
+                  تتبع طلبك
+                </Link>
+            </div>
             </div>
 
             <div className="flex justify-between">

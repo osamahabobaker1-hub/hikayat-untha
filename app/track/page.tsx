@@ -121,7 +121,33 @@ export default function TrackPage() {
             أدخلي بيانات طلبك لمعرفة آخر تحديث لحالته.
           </p>
         </div>
+        <div className="mb-5 rounded-2xl border border-[#f0e3e5] bg-[#fff9fa] p-5">
+  <h2 className="mb-3 font-bold text-[#805568]">
+    كيف تتبعين طلبك؟ ♡
+  </h2>
 
+              <div className="space-y-3 text-sm leading-7 text-[#927c84]">
+                <p>
+                1. بعد إتمام الطلب، ستحصلين على رقم طلب خاص بك.
+              </p>
+
+               <p>
+             2. أدخلي رقم الطلب الموجود في رسالة تأكيد الطلب.
+              </p>
+
+               <p>
+              3. اكتبي رقم الجوال الذي استخدمتِه عند الطلب، مع مفتاح الدولة.
+              </p>
+
+                <p>
+                4. اضغطي على «تتبع الطلب» لمعرفة آخر تحديث وحالة طلبك.
+              </p>
+           </div>
+
+           <p className="mt-3 border-t border-[#f0e3e5] pt-3 text-xs text-[#a77c8c]">
+           ملاحظة: يجب إدخال رقم الطلب ورقم الجوال الصحيحين حتى تظهر بيانات طلبك.
+          </p>
+        </div>
         <section className="rounded-3xl border border-[#f0e3e5] bg-white p-6 shadow-sm sm:p-8">
           <form onSubmit={trackOrder} className="space-y-5">
             <div>

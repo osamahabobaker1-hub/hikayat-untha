@@ -30,7 +30,7 @@ export default function Home() {
   } = useCart();
 
   const [message, setMessage] = useState("");
-  const [activeCategory, setActiveCategory] = useState("الكل");
+  const [activeCategory, setActiveCategory] = useState("عروض رمضان");
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [activeFlower, setActiveFlower] = useState<number | null>(null);
