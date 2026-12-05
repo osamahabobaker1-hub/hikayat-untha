@@ -105,3 +105,55 @@ export async function PATCH(request: Request) {
     );
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const authorized = await isAdmin();
+
+    if (!authorized) {
+      return NextResponse.json(
+        { error: "غير مصرح لك بالوصول." },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { orderId } = body;
+
+    if (typeof orderId !== "string" || !orderId.trim()) {
+      return NextResponse.json(
+        { error: "معرّف الطلب غير صحيح." },
+        { status: 400 }
+      );
+    }
+
+    const { data: deletedOrder, error } = await supabaseAdmin
+      .from("orders")
+      .delete()
+      .eq("id", orderId)
+      .select("id")
+      .single();
+
+    if (error || !deletedOrder) {
+      console.error("Delete order error:", error);
+
+      return NextResponse.json(
+        { error: "تعذر حذف الطلب. ربما يكون مرتبطًا ببيانات أخرى." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "تم حذف الطلب بنجاح.",
+      orderId: deletedOrder.id,
+    });
+  } catch (error) {
+    console.error("Admin DELETE error:", error);
+
+    return NextResponse.json(
+      { error: "حدث خطأ غير متوقع." },
+      { status: 500 }
+    );
+  }
+}
