@@ -144,8 +144,8 @@ export const products: CatalogProduct[] = [
       "/products-optimized/coffee-box-2.webp",
       "/products-optimized/coffee-box-3.webp",
       "/products-optimized/coffee-box-4.webp",
-      "/products-optimized/coffee-box-5.webp",
-      "/products-optimized/coffee-box-6.webp",
+      "/products-optimized/coffee-box-new-5.webp",
+      "/products-optimized/coffee-box-new-6.webp",
       "/products-optimized/coffee-box-8.webp",
       "/products-optimized/coffee-box-7-hand.webp",
     ]
